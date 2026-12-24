@@ -60,7 +60,7 @@ instruction occurs; no stack-check call follows a prologue ({$S-}, inferred).
 
 | Candidate | Decision |
 | --- | --- |
-| Turbo Pascal 5.5 | the matching compiler for R3 onward. Proprietary: supplied by the owner, run in DOSBox, never committed |
+| Turbo Pascal 5.5 | the matching compiler for R3 onward. Borland later offered 5.5 as a free download; secondary sources say for personal use, and its licence text was not checked here, so redistribution is not assumed. Run in DOSBox, never committed; `make fetch` checks its hash |
 | Turbo Pascal 4, 5.0, 6, 7 / Borland Pascal | excluded by E035's comparison |
 | Turbo C, Borland C++, Open Watcom, other C | excluded: length-prefixed strings, callee-cleaned stacks, 32-byte sets, 6-byte Reals and the unit start-up sequence are Turbo Pascal's |
 | Free Pascal | not a matching compiler (different code generator and run-time library). Possibly useful later as a syntax check |

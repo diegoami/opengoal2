@@ -21,3 +21,15 @@ sha256sum -c <<'SUMS'
 a6928b0bb7cda0303ac8daf8690efc56ef1792dddaccb5c6f3d85af1f68d3664  .cache/original/GOAL.EXE
 bc5e5c04434d31f350eb7803afc3810333393e049d50dde559797a5b068c60ca  .cache/original/GOAL.DAT
 SUMS
+# Turbo Pascal 5.5, optional until R3: TP55/TPC.EXE and TP55/TURBO.TPL in the same folder. The hashes are those of the
+# copy that identified the compiler (goal2-archaeology E035, outputs/20261017a/run.log, at 272639d4).
+mkdir -p .cache/tp55
+for name in TPC.EXE TURBO.TPL; do
+  if ! rclone copyto "goal2drive:TP55/$name" ".cache/tp55/$name" 2>/dev/null || [ ! -f ".cache/tp55/$name" ]; then
+    echo "Turbo Pascal 5.5 is not in the Drive folder (TP55/$name): R3 cannot start"; exit 0
+  fi
+done
+sha256sum -c <<'SUMS'
+3155758683fc993653ad7076a0fa2b7d269d8838f4725f424b791f43dc56a909  .cache/tp55/TPC.EXE
+98d24b53817139cb83b7f4ed2723de103772af93a43c9e1e9d8d6d01298b6949  .cache/tp55/TURBO.TPL
+SUMS

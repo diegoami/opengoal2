@@ -59,7 +59,8 @@ byte-identical to the unpacked reference ([docs/toolchain.md](docs/toolchain.md)
 - Tracked files are audited for private material. Release notes and a tag are proposed; the owner tags.
 
 ## Decision waiting for the owner
-A Turbo Pascal 5.5 copy where a session can reach it (the private Drive folder). R3 cannot start without it.
+A Turbo Pascal 5.5 copy where a session can reach it: `TP55/TPC.EXE` and `TP55/TURBO.TPL` in the private Drive folder, which
+`make fetch` copies and checks by hash. It is a free download, so the obstacle is access, not permission to use it. R3 cannot start without it.
 
 ## Decided
 - 2026-12-24, the owner: recovered code of whole game units, with the original texts in them, may be published in this public
