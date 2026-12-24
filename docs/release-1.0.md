@@ -49,6 +49,9 @@ No original executable, data or help file, image, saved game, dump, compiler fil
 16 bytes of Borland's library were searched for in all tracked files: there is one, a loop that makes letters upper case, inside a routine of
 the game itself (`upcase_string`, 214B:009C) that has the same instructions.
 
+## Licence
+[LICENSE.md](../LICENSE.md): the tools, the documentation, and the names and comments are under the MIT licence. The game itself, which `src/` reconstructs, is not ours to
+license; its rights remain with their owners.
+
 ## For the owner to decide
-- The repository has no licence file. The game's code and texts are New Era Software's; publishing them was decided on 2026-12-24 (PLAN.md).
 - Whether to tag this commit `v1.0.0`. No binary should be attached to the release: it would contain Borland's library.

@@ -70,3 +70,8 @@ With the original as well, to check and to extend the work:
 
 [PLAN.md](PLAN.md) is the roadmap, [docs/toolchain.md](docs/toolchain.md) the compiler evidence and the
 executable's structure, [CLAUDE.md](CLAUDE.md) the working rules.
+
+## Licence
+
+[LICENSE.md](LICENSE.md). The game is New Era Software's, and no licence to it is given here. The tools, the documentation, and the names and comments added
+to the source are under the MIT licence. No executable is included, and none may be added.

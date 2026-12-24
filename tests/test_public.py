@@ -204,6 +204,8 @@ class Repository(unittest.TestCase):
         for name in filter(None, names):
             path = ROOT / name
             self.assertFalse(name.startswith(("build/", ".cache/", "private/")), name)
+            # LICENSE.md: no program, no file of the game (saved ones included) and no file of Turbo Pascal
+            self.assertNotRegex(name.lower(), r"\.(exe|com|dat|hlp|gl|hil|sum|tpl|tpu|obj|lib|zip|7z)$")
             if path.exists():
                 data = path.read_bytes()
                 self.assertNotIn(data[:2], (b"MZ", b"ZM"), name)

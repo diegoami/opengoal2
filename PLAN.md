@@ -62,4 +62,5 @@ byte-identical to the unpacked reference ([docs/toolchain.md](docs/toolchain.md)
 ## Decided
 - 2026-12-24, the owner: recovered code of whole game units, with the original texts in them, may be published in this public
   repository, and so may the data segment (2581: team names, tables, screens). The Borland run-time library units (235C, 2382, 23E4) are never committed.
+- 2026-12-24, the owner: LICENSE.md. MIT for this project's own work, no licence claimed for the game, no executable in the repository or its releases.
 - 2026-12-24, the owner: supplied Turbo Pascal 5.5. The compiler and its library stay out of the repository.
