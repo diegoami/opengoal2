@@ -1,6 +1,7 @@
 # Targets marked * need the private original in .cache/original (tools/fetch_original.sh).
-PY := $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
-RUN := $(PY) -m opengoal2
+# Expanded when a recipe runs, so `make bootstrap test` uses the environment it has just made.
+PY = $(shell if [ -x .venv/bin/python ]; then echo .venv/bin/python; else echo python3; fi)
+RUN = $(PY) -m opengoal2
 
 .PHONY: help bootstrap fetch unpack analyze build verify test progress play play-shifted clean
 help:
