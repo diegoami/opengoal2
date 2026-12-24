@@ -758,8 +758,8 @@ class Lifter:
                 v = E(v.text, 1, "shortint")
             if v.type == "boolean" and (not re.fullmatch(r"\w+", v.text) or v.text in self.u.names.values()):
                 v = E(f"shortint({v.text})", 1, "shortint")
-            elif re.fullmatch(r"[vwxy][0-9A-F]+", v.text) and -int(v.text[1:], 16) in self.vars:
-                self.vars[-int(v.text[1:], 16)] = "shortint"
+            elif self.offset_of(v.text) < 0 and self.offset_of(v.text) in self.vars:
+                self.vars[self.offset_of(v.text)] = "shortint"
                 v = E(v.text, 1, "shortint")
             elif v.type != "shortint" and v.const is None:
                 self.u.notes.add(f"cbw {self.label} {v.text}")
@@ -890,7 +890,7 @@ class Lifter:
     def signed_value(self, v):
         """A word that is widened with its sign, or compared as a signed one, was declared an integer."""
         name = re.match(r"\w+", v.text)
-        if re.fullmatch(r"[vwxy][0-9A-F]+", v.text):
+        if self.offset_of(v.text) < 0:
             self.vars[self.offset_of(v.text)] = "integer"
         elif re.fullmatch(r"g_[0-9A-F]{4}(\[.*\])?", v.text):
             t = self.u.declared.get(name[0])
@@ -1203,16 +1203,16 @@ class Lifter:
             for e in (x, y):
                 if e.type == "word":
                     self.signed_value(e)
-                if e.type == "byte" and re.fullmatch(r"[vwxy][0-9A-F]+", e.text):
-                    self.vars[-int(e.text[1:], 16)] = "shortint"
+                if e.type == "byte" and self.offset_of(e.text) < 0:
+                    self.vars[self.offset_of(e.text)] = "shortint"
         if (m := re.fullmatch(r"length\((.*)\)", x.text)) and y.const == 0 and rel in ("=", "<>"):
             return relation(rel, m[1], "''")
         t = x.type if op not in ("jg", "jl", "jge", "jle") else {"byte": "shortint", "word": "integer"}.get(x.type, x.type)
         return relation(rel, x.wrap(3), self.literal(y, t) if y.const is not None else y.wrap(3))
 
     def condition_type(self, e, kind):
-        if re.fullmatch(r"[vwxy][0-9A-F]+", e.text):
-            self.vars[-int(e.text[1:], 16)] = kind
+        if self.offset_of(e.text) < 0:
+            self.vars[self.offset_of(e.text)] = kind
 
     def target(self, i):
         return self.at.get(self.code[i][2][2:], None)
