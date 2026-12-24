@@ -352,7 +352,7 @@ line_letters           equ 0x0648
 side_base              equ 0x0668
 glyph_mode             equ 0x066A
 substitutes_allowed    equ 0x066B
-half_time_file         equ 0x066D
+is_summary             equ 0x066D
 name_column            equ 0x066E
 scorer_column          equ 0x0670
 statistic_column       equ 0x0672
@@ -439,9 +439,9 @@ list_title_column      equ 0x0AC0
 list_first_row         equ 0x0AC2
 list_step              equ 0x0AC4
 on_off                 equ 0x0AC6
-menu_row_              equ 0x0ACE
-menu_column            equ 0x0AD8
-menu_width_            equ 0x0AE2
+menu_item_row              equ 0x0ACE
+menu_item_column            equ 0x0AD8
+menu_item_width            equ 0x0AE2
 viewing_file           equ 0x0C21
 decider_kinds          equ 0x693A
 facing_slot            equ 0x0A92

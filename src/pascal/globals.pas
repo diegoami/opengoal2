@@ -313,10 +313,9 @@ var
   packed_6130: byte;
   packed_613E: byte;
   packed_6192: byte;
-  g_1ECC: word;
-  g_276E: word;
-  g_27A0: word;
-  g_2E8E: word;
-  g_534A: word;
+  packed_1ECC: word;
+  packed_276E: word;
+  packed_27A0: word;
+  packed_534A: word;
 implementation
 end.
