@@ -15,8 +15,10 @@ implementations. This repository repeats none of that; it uses their findings as
 executable**. The result is an uncompressed `GOAL.EXE`, byte-identical to the unpacked original, that runs in DOSBox.
 Of its 185,216 image bytes
 
-- 752 are compiled from recovered Pascal (`src/pascal/`: the main program, two whole units, the random generator, the country rating);
-- 144,080 are the author's units and 31,600 the data segment, still **generated assembly** (`src/units/`): reassembled, not yet decompiled;
+- 9,614 are compiled from recovered Pascal (`src/pascal/`), 89 of the game's 609 routines: the main program, the whole utility unit 214B
+  (screens, prompts, keys, files, printing, sound, random numbers) with its constants, two small units and the country rating;
+- 135,740 are the author's other units and 31,078 the rest of the data segment, still **generated assembly** (`src/units/`): reassembled,
+  not yet decompiled;
 - 8,784 are Borland's run-time library, linked from the user's `TURBO.TPL` and never committed.
 
 `make progress` prints the counts
@@ -48,7 +50,7 @@ With the original as well, to check and to extend the work:
 | Path | What |
 | --- | --- |
 | `src/units/` | the author's units and the data segment as generated assembly; rewritten by `make analyze`, never edited |
-| `src/pascal/` | recovered Pascal; `routines.tsv` lists the routines it stands for |
+| `src/pascal/` | recovered Pascal; `recovered.tsv` lists what it stands for |
 | `src/asm/` | the same or further routines as hand-understood assembly; the first line of each names the range it replaces |
 | `src/include/` | macros, names and the MZ header |
 | `opengoal2/` | analysis and build tools |

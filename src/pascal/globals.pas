@@ -22,7 +22,6 @@ type
     unknown_01: array[1..$10D] of byte;
   end;
   block_ptr = ^byte;
-  word_ptr = ^word;
   char_set = set of char;
 const
 {$IFDEF PAD}
@@ -32,7 +31,6 @@ const
   set_const_697A: char_set = [];
 var
   manager_loop: word;
-  rng_word_ptr: word_ptr;
   dat_block_1, dat_block_2, dat_block_3, dat_block_4, dat_block_5: block_ptr;
   countries: ^country_table;
   players: block_ptr;

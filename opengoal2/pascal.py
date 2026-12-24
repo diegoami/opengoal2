@@ -26,7 +26,7 @@ COMPILER = ROOT / ".cache" / "tp55"
 HASHES = {"TPC.EXE": "3155758683fc993653ad7076a0fa2b7d269d8838f4725f424b791f43dc56a909",
           "TURBO.TPL": "98d24b53817139cb83b7f4ed2723de103772af93a43c9e1e9d8d6d01298b6949"}
 LIBRARY = ROOT / "inventory" / "runtime.json"
-SWITCHES = "/$S- /GD /B"
+SWITCHES = "/$A-,I-,S- /GD /B"
 SHIFT = 202                         # the size of `pad` in globals.pas
 OUT = BUILD / "gen" / "pascal"
 CONFIG = """[sdl]
@@ -112,11 +112,17 @@ def decoder():
     return md
 
 
-def fingerprint(image: bytes, at: int, limit: int = 24) -> str:
-    """A run-time routine's shape: instructions without the numbers, up to its first return."""
+def fingerprint(image: bytes, at: int, limit: int = 40) -> str:
+    """A run-time routine's shape up to its first return: 16-bit numbers, which may be addresses, are left out,
+    jumps count by distance."""
     shape = []
-    for ins in decoder().disasm(image[at:at + 200], 0):
-        shape.append(f"{ins.mnemonic} {re.sub(r'0x[0-9a-f]+|[0-9]+', 'N', ins.op_str)} {ins.size}")
+    for ins in decoder().disasm(image[at:at + 300], 0):
+        text = ins.op_str
+        if ins.mnemonic[0] == "j" or ins.mnemonic.startswith("loop"):
+            text = str(ins.operands[0].imm - ins.address)
+        elif ins.mnemonic in ("call", "lcall") or ins.imm_size == 2 or ins.disp_size == 2:
+            text = re.sub(r"0x[0-9a-f]+|\b[0-9]+", "N", text)
+        shape.append(f"{ins.mnemonic} {text} {ins.size}")
         if ins.mnemonic.startswith("ret") or len(shape) == limit:
             break
     return hashlib.sha256("\n".join(shape).encode()).hexdigest()[:24]
@@ -131,9 +137,9 @@ def record_library(a) -> None:
     LIBRARY.write_text(json.dumps({k: v[0] for k, v in rows.items() if len(v) == 1}, indent=1) + "\n")
 
 
-def manifest() -> list[tuple[int, int, str]]:
-    rows = [l.split("\t") for l in (SOURCES / "routines.tsv").read_text().splitlines() if l and l[0] != "#"]
-    return [(int(a[:4], 16), int(a[5:], 16), s) for a, s in rows]
+def manifest() -> list[tuple[str, str, str]]:
+    """(place, kind, symbol) of src/pascal/recovered.tsv."""
+    return [tuple(l.split("\t")) for l in (SOURCES / "recovered.tsv").read_text().splitlines() if l and l[0] != "#"]
 
 
 def known_names():
@@ -143,121 +149,200 @@ def known_names():
     return routines, data
 
 
-def translate(a: Linked, b: Linked, at: int, at_b: int, size: int | None) -> tuple[str, int]:
-    """NASM text of one compiled routine, with its references as symbols, and its size."""
-    routines, data = known_names()
-    library = json.loads(LIBRARY.read_text())
-    starts = {v: k for k, v in a.symbols.items()}
-    # Unit start-up parts have no symbol of their own: the manifest and the original's order name them.
-    order = ["system_init", "crt_init", "unit_214b_init", "allocate_arrays", "unit_2138_init", "unit_0791_init"]
-    lines, pending = [], []
+class Names:
+    """Symbols for the addresses in one compiled program."""
+
+    def __init__(self, a: Linked):
+        self.a = a
+        self.routines, self.data_names = known_names()
+        self.library = json.loads(LIBRARY.read_text())
+        self.starts = {v: k for k, v in a.symbols.items()}
+        self.bases = sorted((v - a.data, k) for k, v in a.symbols.items() if v >= a.data)
+        self.unit_starts = {v[0]: k for k, v in a.segments.items()}
+
+    def call(self, target: int) -> str:
+        name = self.starts.get(target)
+        if name in self.routines:
+            return self.routines[name]
+        # Unit start-up parts have no symbol of their own: the order of the first calls names them.
+        for n, known in enumerate(["system_init", "crt_init", "unit_214b_init", "allocate_arrays", "unit_2138_init", "unit_0791_init"]):
+            if self.a.image[5 * n] == 0x9A and self.a.start_up(n) == target:
+                return self.routines[known.upper()]
+        found = self.library.get(fingerprint(self.a.image, target))
+        if found:
+            return f"r_{found.replace(':', '_')}"
+        raise SystemExit(f"cannot name the call target at {target:#x} ({name})")
+
+    def data(self, value: int) -> str:
+        """A data offset as an address in the original: a named global, or a place in the library's two blocks."""
+        constants, variables = (self.a.symbols[n] - self.a.data for n in ("OVRCODELIST", "DOSERROR"))
+        if value >= variables:
+            return f"library_variables + {value - variables}"
+        base, name = max(b for b in self.bases if b[0] <= value)
+        if name in self.data_names:
+            return f"{self.data_names[name]} + {value - base}"
+        if value >= constants and base <= self.a.symbols["TEST8087"] - self.a.data:
+            return f"library_constants + {value - constants}"
+        raise SystemExit(f"no address in names.inc for the data symbol {name}")
+
+
+def listing(a: Linked, b: Linked, at: int, at_b: int, size: int, seg: int, labels: dict[int, str]) -> str:
+    """NASM text of a stretch of compiled code whose near calls stay inside it."""
+    names, lines, pending = Names(a), [], []
 
     def flush():
         if pending:
             lines.append("        db " + ", ".join(f"0x{x:02X}" for x in pending))
             pending.clear()
-
-    def label(target: int) -> str:
-        name = starts.get(target)
-        if name in routines:
-            return routines[name]
-        for n, known in enumerate(order):
-            if a.image[5 * n] == 0x9A and a.start_up(n) == target:
-                return routines[known.upper()]
-        found = library.get(fingerprint(a.image, target))
-        if found:
-            return f"r_{found.replace(':', '_')}"
-        raise SystemExit(f"cannot name the call target at {target:#x} ({name})")
-
-    pos = at
-    for ins in decoder().disasm(a.image[at:at + (size or 0x4000)], at):
-        code = bytes(ins.bytes)
-        other = b.image[at_b + pos - at:at_b + pos - at + len(code)]
-        if code[0] == 0x9A and pos + 3 in a.relocated:
+    own = next(start for start, n in a.segments.values() if start <= at < start + max(n, 1) and start != a.data)
+    i = 0
+    while i < size:
+        if i in labels:
             flush()
-            target = label(int.from_bytes(code[3:5], "little") * 16 + int.from_bytes(code[1:3], "little"))
+            lines.append(labels[i] + ":")
+        here = at + i
+        if a.image[here] == 0x9A and here + 3 in a.relocated:
+            flush()
+            target = names.call(int.from_bytes(a.image[here + 3:here + 5], "little") * 16
+                                + int.from_bytes(a.image[here + 1:here + 3], "little"))
             lines.append(f"        callf {target[2:6]}, {target}")
-        elif code[0] == 0xE8:
+            i += 5
+        elif here in a.relocated:
             flush()
-            lines.append(f"        call near {label((ins.operands[0].imm & 0xFFFFF))}")
-        elif code != other:
-            field = next((i for i in (ins.disp_offset, ins.imm_offset) if i and code[i:i + 2] != other[i:i + 2]), None)
-            if field is None or code[:field] + code[field + 2:] != other[:field] + other[field + 2:]:
-                raise SystemExit(f"unexplained difference at {pos:#x}: {ins.mnemonic} {ins.op_str}")
-            value, moved = (int.from_bytes(x[field:field + 2], "little") for x in (code, other))
-            if moved - value != SHIFT:
-                raise SystemExit(f"a word at {pos:#x} moved by {moved - value}, not {SHIFT}")
-            base = max((v for k, v in a.symbols.items() if v >= a.data and v - a.data <= value), default=None)
-            name = starts.get(base)
-            if name not in data:
-                raise SystemExit(f"no address in names.inc for the data symbol {name}")
-            pending.extend(code[:field])
+            value = int.from_bytes(a.image[here:here + 2], "little") * 16
+            if value not in (own, a.data):
+                raise SystemExit(f"unexpected segment value at {here:#x}")
+            lines.append(f"        dwseg {seg if value == own else 0x2581:04X}")
+            i += 2
+        elif a.image[here] != b.image[at_b + i]:
+            word, other = (int.from_bytes(p.image[x:x + 2], "little") for p, x in ((a, here), (b, at_b + i)))
+            if other - word != SHIFT:
+                raise SystemExit(f"unexplained difference between the two compilations at {here:#x}")
             flush()
-            lines.append(f"        dw {data[name]} + {value - (base - a.data)}")
-            pending.extend(code[field + 2:])
+            lines.append(f"        dw {names.data(word)}")
+            i += 2
         else:
-            pending.extend(code)
-        pos += len(code)
-        if size is None and ins.mnemonic in ("ret", "retf"):
-            break
+            pending.append(a.image[here])
+            i += 1
     flush()
-    return "\n".join(lines), pos - at
+    return "\n".join(lines) + "\n"
 
 
-def build() -> list[emit.Curated]:
-    """Compile, and write one linkable file per recovered routine to build/gen/pascal."""
+@dataclass
+class Compiled:
+    """What one manifest row stands for: a routine, a whole unit or a block of typed constants."""
+    name: str
+    path: Path
+    start: int
+    end: int
+    kind: str
+
+
+def public_symbols(text: str) -> list[str]:
+    """The routines, typed constants and variables of a unit's interface."""
+    part = re.sub(r"\{[^}]*\}", "", text.split("implementation")[0])
+    found = re.findall(r"^(?:procedure|function) (\w+)", part, re.M)
+    for block in re.findall(r"^(?:const|var)\n(.*?)(?=^\w|\Z)", part, re.M | re.S):
+        for left in re.findall(r"^  ([\w, ]+):", block, re.M):
+            found += re.split(r",\s*", left)
+    return found
+
+
+def build() -> list[Compiled]:
+    """Compile, and write one linkable file per manifest row to build/gen/pascal."""
     sources = {p.name: p.read_text() for p in SOURCES.glob("*.pas") if p.name != "library.pas"}
     rows = manifest()
     units = re.search(r"uses ([^;]+);", sources["goal.pas"])[1]
-    keep = "".join(f"  p := @{s};\n" for _, _, s in rows if s[0] != "@")      # the linker drops unreferenced routines
-    sources["keep.pas"] = f"program keep;\nuses {units};\nvar p: pointer;\nbegin\n{keep}end.\n"
+    # The linker drops what nothing refers to; the game referred to everything in its units.
+    kept = [s for _, kind, s in rows if kind == "routine"]
+    for _, kind, s in rows:
+        if kind == "unit" and s != "GOAL":
+            kept += public_symbols(sources[s.lower() + ".pas"])
+    sources["keep.pas"] = (f"program keep;\nuses {units};\nvar p: pointer;\nbegin\n"
+                           + "".join(f"  p := @{s};\n" for s in kept) + "end.\n")
     built = compile_programs(sources, [("KEEP", "K0", ""), ("GOAL", "G0", ""), ("KEEP", "K1", "/DPAD"), ("GOAL", "G1", "/DPAD")])
     linked = {k: Linked.read(*v) for k, v in built.items()}
+    known = [(int(r["address"][:4], 16), int(r["address"][5:], 16)) for r in progress.read_routines()]
+    pieces = curated.recorded(curated.UNIT_RECORD)
     shutil.rmtree(OUT, ignore_errors=True)
-    OUT.mkdir(parents=True)
+    (OUT / "units").mkdir(parents=True)
+    (OUT / "asm").mkdir()
     out = []
-    for seg, off, symbol in rows:
-        a, b = (linked["G0"], linked["G1"]) if symbol[0] == "@" else (linked["K0"], linked["K1"])
-        size = None
-        if symbol == "@main":
-            at, at_b, size = 0, 0, a.segments["GOAL"][1]
-        elif symbol[0] == "@":
-            at, at_b = a.start_up(int(symbol[1:])), b.start_up(int(symbol[1:]))
+    for where, kind, symbol in rows:
+        a, b = (linked["G0"], linked["G1"]) if symbol == "GOAL" else (linked["K0"], linked["K1"])
+        seg, off = int(where[:4], 16), int(where[5:9], 16)
+        start = seg * 16 + off
+        if kind == "unit":
+            (at, size), at_b = a.segments[symbol], b.segments[symbol][0]
+            text = listing(a, b, at, at_b, size, seg, {o: f"r_{s:04X}_{o:04X}" for s, o in known if s == seg})
+            path = OUT / "units" / f"seg_{seg:04X}.asm"
+            shift = "%ifdef SHIFT_SEGMENTS\n        times 16 db 0\n%endif\n" if seg else ""
+            path.write_text(f"{shift}S_{seg:04X}:\n{text}        align 16, db 0\n")
+            out.append(Compiled(where, path, start, start + pieces[path.name]["size"], kind))
+        elif kind == "data":
+            size = int(where[10:14], 16) - off
+            at = a.symbols[symbol]
+            path = OUT / f"data_{off:04X}.bin"
+            path.write_bytes(a.image[at:at + size])
+            out.append(Compiled(where, path, start, start + size, kind))
         else:
             at, at_b = a.symbols[symbol], b.symbols[symbol]
-        text, size = translate(a, b, at, at_b, size)
-        path = OUT / f"{seg:04X}_{off:04X}.asm"
-        path.write_text(f";@range {seg:04X}:{off:04X}-{off + size:04X}\nr_{seg:04X}_{off:04X}:\n{text}\n")
-        out.append(emit.Curated(path, seg * 16 + off, seg * 16 + off + size))
+            size = 0
+            for ins in decoder().disasm(a.image[at:at + 0x4000], at):
+                size += ins.size
+                if ins.mnemonic in ("ret", "retf"):
+                    break
+            source = next((c for c in emit.curated_sources() if c.start == start), None)
+            if source is None:
+                raise SystemExit(f"{where} has no file of its own in src/asm to stand in for")
+            path = OUT / "asm" / source.path.name
+            text = listing(a, b, at, at_b, size, seg, {0: f"r_{seg:04X}_{off:04X}"})
+            path.write_text(f";@range {seg:04X}:{off:04X}-{off + size:04X}\n{text}")
+            out.append(Compiled(where, path, start, start + size, kind))
     return out
 
 
-def check(files: list[emit.Curated]) -> list[tuple[str, bool]]:
-    """Compare each compiled routine with the recorded hash of the original's bytes."""
-    record = {r["address"]: r for r in progress.read_routines()}
+def original_data() -> bytes:
+    """The data segment, from the committed listing."""
+    record = curated.recorded(curated.UNIT_RECORD)["seg_2581.asm"]
+    return curated.assemble(emit.Curated(curated.UNITS / "seg_2581.asm", record["start"], record["start"] + record["size"]))
+
+
+def compiled_bytes(piece: Compiled) -> bytes:
+    if piece.kind == "data":
+        return piece.path.read_bytes()
+    return curated.assemble(emit.Curated(piece.path, piece.start, piece.end))
+
+
+def check(pieces: list[Compiled]) -> list[tuple[str, bool]]:
+    """Compare each piece with the original's bytes: by recorded hash, or with the committed data listing."""
+    routines = {r["address"]: r["sha256"] for r in progress.read_routines()}
+    units = curated.recorded(curated.UNIT_RECORD)
     rows = []
-    for f in files:
-        address = f.path.stem.replace("_", ":")
-        code, want = curated.assemble(f), record[address]
-        rows.append((address, len(code) == int(want["size"]) and sha256(code) == want["sha256"]))
+    for piece in pieces:
+        code = compiled_bytes(piece)
+        if piece.kind == "data":
+            at = piece.start - 0x25810
+            ok = code == original_data()[at:at + len(code)]
+        else:
+            ok = sha256(code) == (units[piece.path.name]["sha256"] if piece.kind == "unit" else routines[piece.name])
+        rows.append((piece.name, ok))
     return rows
 
 
-def overlay(files: list[emit.Curated]) -> Path:
-    """An include folder whose asm/ files hold the compiled routines in place of the hand-written assembly."""
-    left = {f.start: f for f in files}
-    for source in emit.curated_sources():
-        parts, at = [], source.start
-        while at in left:
-            f = left.pop(at)
-            parts.append(f.path.read_text().split("\n", 1)[1])
-            at = f.end
-        if parts and at != source.end:
-            raise SystemExit(f"{source.path.name} is only partly covered by Pascal routines")
-        if parts:
-            target = OUT / "asm" / source.path.name
-            target.parent.mkdir(exist_ok=True)
-            target.write_text("".join(parts))
-    if left:
-        raise SystemExit(f"no file in src/asm for the Pascal routines {[f.path.stem for f in left.values()]}")
+def covered(pieces: list[Compiled]) -> list[str]:
+    """The addresses of the routines that the pieces contain."""
+    return [r["address"] for r in progress.read_routines()
+            if any(p.start <= int(r["address"][:4], 16) * 16 + int(r["address"][5:], 16) < p.end for p in pieces)]
+
+
+def overlay(pieces: list[Compiled]) -> Path:
+    """An include folder that puts the compiled pieces in place of the committed assembly and data."""
+    data = bytearray(original_data())
+    for p in pieces:
+        if p.kind == "data":
+            data[p.start - 0x25810:p.end - 0x25810] = p.path.read_bytes()
+    lines = ["%ifdef SHIFT_SEGMENTS", "        times 16 db 0", "%endif", "S_2581:"]
+    lines += ["        db " + ", ".join(f"0x{x:02X}" for x in data[i:i + 16]) for i in range(0, len(data), 16)]
+    (OUT / "units" / "seg_2581.asm").write_text("\n".join(lines) + "\n")
     return OUT

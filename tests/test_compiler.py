@@ -15,7 +15,7 @@ class Compiler(unittest.TestCase):
         files = pascal.build()
         results = pascal.check(files)
         self.assertEqual([a for a, ok in results if not ok], [])
-        self.assertEqual([a for a, _ in results], progress.pascal_matches())
+        self.assertEqual(pascal.covered(files), progress.pascal_matches()["routines"])
         want = json.loads((progress.INVENTORY / "reference.json").read_text())["unpacked_reference_exe"]["sha256"]
         with tempfile.TemporaryDirectory() as folder:
             mixed = emit.nasm(emit.SOURCE / "goal.asm", Path(folder, "m.exe"), "-I", f"{pascal.overlay(files)}/",

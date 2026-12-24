@@ -27,7 +27,6 @@
 
 ; Data-segment offsets (DS = 2581)
 manager_loop           equ 0x7B68   ; word: loop variable of the main program
-rng_word_ptr           equ 0xA978   ; far ptr to the random word
 dat_block_1            equ 0x9B68   ; far ptr, 0x810 bytes
 dat_block_2            equ 0x9B6C   ; far ptr, 0x8387 bytes
 dat_block_3            equ 0x9B70   ; far ptr, 0xBF5 bytes
@@ -47,6 +46,37 @@ game_block_A93F        equ 0xA93F   ; far ptr, purpose not established here
 set_const_695A         equ 0x695A   ; 32-byte set constant
 set_const_697A         equ 0x697A   ; 32-byte set constant
 set_union_A943         equ 0xA943   ; 32-byte set variable
+
+; Globals of unit 214B (declared and explained in src/pascal/u214b.pas)
+message_attr           equ 0x7922
+highlight_attr         equ 0x7923
+alert_attr             equ 0x7924
+cursor_keys            equ 0x7926
+yes_no_keys            equ 0x7946
+tempo                  equ 0x7966
+transpose              equ 0x7968
+blank_screen           equ 0x796A
+blank_row              equ 0x79A4
+key_pushed             equ 0x79AE
+printer_errors         equ 0x79B0
+crlf                   equ 0x79D0
+edit_help              equ 0x79D2
+insert_mode            equ 0x7A24
+goodbye_screen         equ 0x7A26
+wait_screen            equ 0x7AEC
+monochrome             equ 0xA964
+dos_error              equ 0xA965
+bytes_read             equ 0xA967
+screen                 equ 0xA96A
+back_screen            equ 0xA96E
+spare_screen           equ 0xA972
+key                    equ 0xA976
+last_key               equ 0xA977
+rng_word_ptr           equ 0xA978
+unused_A97C            equ 0xA97C
+muted                  equ 0xA9FC
+year                   equ 0xA9FD
+delay_count            equ 0xA9FF
 
 ; Fields of the 191-byte country record
 COUNTRY_SIZE           equ 0xBF

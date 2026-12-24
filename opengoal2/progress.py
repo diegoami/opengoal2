@@ -22,9 +22,10 @@ def read_routines() -> list[dict]:
     return [dict(zip(rows[0], r)) for r in rows[1:]]
 
 
-def pascal_matches() -> list[str]:
-    path = INVENTORY / "pascal.json"      # written by `make mixed`, only for routines whose bytes matched
-    return json.loads(path.read_text()) if path.exists() else []
+def pascal_matches() -> dict:
+    """Written by `make mixed`, only when everything in recovered.tsv compiled to the original's bytes."""
+    path = INVENTORY / "pascal.json"
+    return json.loads(path.read_text()) if path.exists() else {"routines": [], "code_bytes": 0, "data_bytes": 0}
 
 
 def write_routines(a: Analysis) -> list[dict]:
@@ -44,7 +45,6 @@ def write_routines(a: Analysis) -> list[dict]:
 
 def write_progress(a: Analysis, listing: list[emit.Item], rows: list[dict]) -> dict:
     size, count, reach = Counter(), Counter(), Counter()
-    curated = emit.curated_sources()
     for i in listing:
         size[i.kind] += i.end - i.at
         count[i.kind] += 1
@@ -52,9 +52,9 @@ def write_progress(a: Analysis, listing: list[emit.Item], rows: list[dict]) -> d
             reach[i.how] += i.end - i.at
     code = ("instruction", "encoding-macro", "instruction-bytes")
     ins = sum(count[k] for k in code)
-    committed = sum(c.end - c.start for c in curated)
     matched = pascal_matches()
-    pascal = sum(r["size"] for r in rows if r["address"] in matched)
+    in_pascal = set(matched["routines"])
+    assembly = sum(r["size"] for r in rows if r["committed_source"] and r["address"] not in in_pascal)
     (INVENTORY / "reference.json").write_text(json.dumps(
         {"unpacked_reference_exe": {"sha256": sha256(plain_exe(a.program)), "size": len(plain_exe(a.program))}}, indent=2) + "\n")
     total = len(a.program.image)
@@ -77,7 +77,7 @@ def write_progress(a: Analysis, listing: list[emit.Item], rows: list[dict]) -> d
             "game_units": sum(r["unit"] == "game" for r in rows),
             "named_from_archaeology": sum(bool(r["name"]) for r in rows),
             "in_hand_understood_assembly": sum(bool(r["committed_source"]) for r in rows),
-            "in_pascal_byte_matching": len(matched),
+            "in_pascal_byte_matching": len(in_pascal),
         },
         "instructions": {
             "disassembled": ins,
@@ -88,15 +88,16 @@ def write_progress(a: Analysis, listing: list[emit.Item], rows: list[dict]) -> d
         "relocations": {"total": len(a.program.relocations),
                         "in_undecoded_bytes": sum(i.text.startswith("dwseg") for i in listing)},
         "source_origin_bytes": {
-            "committed_pascal_byte_matching": pascal,
-            "committed_hand_understood_assembly_only": committed - pascal,
-            "committed_generated_assembly": published - committed,
-            "committed_generated_data_segment": size["data"],
+            "committed_pascal_code_byte_matching": matched["code_bytes"],
+            "committed_pascal_constants_byte_matching": matched["data_bytes"],
+            "committed_hand_understood_assembly_only": assembly,
+            "committed_generated_assembly": published - matched["code_bytes"] - assembly,
+            "committed_generated_data_segment": size["data"] - matched["data_bytes"],
             "run_time_library_from_the_users_compiler": sum(a.segment_end(s) - s * 16 for s in emit.RUNTIME),
         },
         "opaque_bytes": {
             "note": "bytes emitted as byte or word directives, contents not understood; no incbin is used",
-            "initialised_data_segment": size["data"],
+            "initialised_data_segment": size["data"] - matched["data_bytes"],
             "unknown_in_code_segments": size["unknown"],
             "instructions_as_bytes": size["instruction-bytes"],
         },

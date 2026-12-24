@@ -46,6 +46,7 @@ byte-identical to the unpacked reference ([docs/toolchain.md](docs/toolchain.md)
 ## R4: Simulation and management routines
 - The units 214B, 16D6, 1771, 000E and 0791 are recovered in Pascal, smallest and least dependent first. Each stays matching or is
   listed with its difference and a differential test of results, memory and the ordered random draws.
+- Done: 214B (85 routines), 2138, 2139, the main program. Open: 16D6 (26 routines), 000E (58), 1771 (154, one done), 0791 (283).
 - Original quirks (overflow, unused draws, uninitialised reads) are kept and noted.
 
 ## R5: Complete source-based reconstruction

@@ -77,7 +77,7 @@ def do_mixed():
     if exe.ORIGINAL.exists():
         image = exe.load_original()[1].image
         for f, (address, ok) in zip(files, matches):
-            code = curated.assemble(f)
+            code = pascal.compiled_bytes(f)
             at = next((i for i, x in enumerate(code) if x != image[f.start + i]), None)
             if not ok and at is not None:
                 print(f"{address}: first difference at +{at:#x}, compiled {code[at:at + 6].hex(' ')}, "
@@ -88,7 +88,8 @@ def do_mixed():
     out = emit.nasm(emit.SOURCE / "goal.asm", exe.BUILD / "MIXED.EXE", "-I", f"{folder}/", "-I", f"{library_folder()}/")
     if not report(out):
         raise SystemExit("mixed: the result does not match")
-    (progress.INVENTORY / "pascal.json").write_text(json.dumps([a for a, _ in matches], indent=1) + "\n")
+    (progress.INVENTORY / "pascal.json").write_text(json.dumps({"routines": pascal.covered(files), "code_bytes": sum(f.end - f.start for f in files if f.kind != "data"),
+                    "data_bytes": sum(f.end - f.start for f in files if f.kind == "data")}, indent=1) + "\n")
 
 
 def do_verify():

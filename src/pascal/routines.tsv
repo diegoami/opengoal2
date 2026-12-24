@@ -1,9 +1,0 @@
-# Routines recovered in Pascal: original address, public symbol of the compiled program (@N = Nth start-up call, @main)
-0000:0000	@main
-1771:10E7	COUNTRY_RATING
-2138:0000	@4
-2139:0000	@3
-214B:0688	RANDOM_STEP
-214B:06B1	RANDOM_1_TO_N
-214B:06D0	RANDOM_IS_ONE
-214B:06FA	RANDOM_COIN_FLIP

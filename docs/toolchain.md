@@ -53,8 +53,7 @@ instruction occurs; no stack-check call follows a prologue ({$S-}, inferred).
   symbolic), and `TPC.EXE` compiles the recovered Pascal to the original's exact code.
 - Verified: E035's probes `t1.pas` and `t4.pas` compile here to the hashes it recorded. Reused from it (goal2-archaeology
   `experiments/E035-tp-version` at 272639d4): 4.0, 5.0, 6.0, 7.0 and 7.01 do not reproduce the System unit; they were not tried here.
-- Verified: stack checking is off ({$S-}); with it on, every procedure and function starts with a call the original lacks. The defaults fit the routines recovered so far.
-- The compiler evaluates the right operand first, so the order of the code shows the order of the source expression.
+- Verified: `/$A-,I-,S-`: data is not word-aligned, there are no I/O checks, and stack checking is off; with it on, every procedure and function starts with a call the original lacks. The defaults fit the routines recovered so far.
 - Not established: the other switches, where no recovered routine depends on them.
 - Inferred: 25 instructions in 214B (and 8 in 000E, not examined) use a 16-bit displacement where 8 bits suffice (`8B 8E 08 00`). That is what an
   `inline(…/param/…)` statement emits, and 5.5 has no `asm` block, so those bodies were probably inline machine code. `random_step` is one, and matches when written so.
@@ -72,6 +71,25 @@ instruction occurs; no stack-check call follows a prologue ({$S-}, inferred).
 | Ghidra | not needed so far. goal2-archaeology already publishes a Ghidra view to consult |
 | DOSBox 0.74-3 | end-to-end runs |
 
+## From code to source
+
+What the matched routines showed about this compiler and this author:
+
+| In the code | In the source |
+| --- | --- |
+| The right operand is evaluated first | read expressions backwards; exchange operands when only the order differs |
+| `jne +2 / jmp END` | `if ... then exit`; a plain `if` gives one jump unless the block is over 127 bytes long |
+| `mov si,40 / mov es,si / es:[49]` | a variable declared `absolute $40:$49`; `mem[]` loads DI and pops ES |
+| `mov al,0 / or al,al / je` | `if constant_false and ...`; with the constant alone the statement vanishes |
+| An unused `00` among the string constants | a call with `''` in a statement compiled out that way |
+| `di=[bp+4] / ss:[di+n]` | a nested routine using its parent's variables |
+| `ret` in a routine nobody else calls | declared in the implementation part only |
+| `[bp+disp16]` with a small offset | an identifier inside `inline()` |
+| `23E4:025D` with a size | assignment of whole arrays or records |
+| `cbw` on a byte | `shortint` |
+| An odd address after a byte, an even one after a gap | variables of one `var` or `const` block are packed ({$A-}); each block starts even |
+| A block of constants missing from the link | nothing refers to any constant of that block |
+
 ## What counts as what
 
 | Term | Meaning here |
@@ -82,7 +100,7 @@ instruction occurs; no stack-check call follows a prologue ({$S-}, inferred).
 | Generated assembly | `src/units` (committed) and `build/gen` (private); reassemblable, not understood |
 | Reassemblable | the mnemonic text gives the original bytes back under NASM, proved per instruction in `make analyze` |
 | Manually understood assembly | `src/asm/`, committed, explained and named |
-| High-level recovered | Pascal in `src/pascal`, listed in its `routines.tsv`; counted only when its bytes match (`make mixed`) |
+| High-level recovered | Pascal in `src/pascal`, listed in its `recovered.tsv`; counted only when its bytes match (`make mixed`) |
 | Behaviourally verified | tested against an independent model or the original; `tests/` lists them |
 
 `unknown` bytes are not guessed at. Most are run-time library routines that nothing references, their numeric

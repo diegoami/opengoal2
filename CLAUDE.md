@@ -24,7 +24,9 @@ Take the range from `src/units/seg_SSSS.asm` (generated: never edit it), write i
 exclusive) as the first line, explain it, name what it uses in `src/include/names.inc`, and run the commands of rule 2. `make analyze`
 records its hash in `inventory/curated.json`. Add a behavioural test where a model exists.
 
-## Recovering a routine in Pascal
-Write it in the unit's file in `src/pascal/`, give the globals it uses their address in `names.inc`, add its address and symbol to
-`src/pascal/routines.tsv`, give it a `src/asm` file as above, and run `make mixed`: it names every routine that does not match. Routines called but not yet
-recovered are stubs marked `@stub`. When the code differs only in the order of evaluation, exchange operands (docs/toolchain.md).
+## Recovering Pascal
+Write the routine in its unit's file in `src/pascal/`, in the original's order, and give the globals it uses their address in `names.inc`.
+List it in `src/pascal/recovered.tsv`: as `routine` (it then needs a `src/asm` file of its own as above), or, once a unit is complete, the
+unit as `unit` and its typed constants as `data`. Run `make mixed`, then `make analyze` for the inventory. `make mixed` names what does not
+match, with the first difference when the original is present. Routines called but not yet recovered are stubs marked `@stub`.
+Prefer a whole unit: its near calls, strings and private routines then need no names. docs/toolchain.md lists what source gives what code.
