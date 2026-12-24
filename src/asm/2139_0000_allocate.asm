@@ -5,31 +5,31 @@ allocate_arrays:
         push bp
         mov bp, sp
         sub sp, strict byte 0x20
-        mov di, dat_block_1
+        mov di, country_names
         push ds
         push di
         mov ax, 0x810
         push ax
         callf 214B, get_mem_zeroed
-        mov di, dat_block_2
+        mov di, player_names
         push ds
         push di
         mov ax, 0x8387
         push ax
         callf 214B, get_mem_zeroed
-        mov di, dat_block_3
+        mov di, initials
         push ds
         push di
         mov ax, 0xbf5
         push ax
         callf 214B, get_mem_zeroed
-        mov di, dat_block_4
+        mov di, manager_names
         push ds
         push di
         mov ax, 0x6db
         push ax
         callf 214B, get_mem_zeroed
-        mov di, dat_block_5
+        mov di, manager_initials
         push ds
         push di
         mov ax, 0x87
@@ -59,25 +59,25 @@ allocate_arrays:
         mov ax, 0x10e
         push ax
         callf 214B, get_mem_zeroed
-        mov di, game_block_A927
+        mov di, pool
         push ds
         push di
         mov ax, 0x3c2
         push ax
         callf 214B, get_mem_zeroed
-        mov di, game_block_A92B
+        mov di, fixtures
         push ds
         push di
         mov ax, 0x4b48
         push ax
         callf 214B, get_mem_zeroed
-        mov di, game_block_A92F
+        mov di, country_fixtures
         push ds
         push di
         mov ax, 0x2448
         push ax
         callf 214B, get_mem_zeroed
-        mov di, game_block_A933
+        mov di, group_tables
         push ds
         push di
         mov ax, 0x1c00
@@ -95,7 +95,7 @@ allocate_arrays:
         mov ax, 0x348
         push ax
         callf 214B, get_mem_zeroed
-        mov di, game_block_A93F
+        mov di, scorers
         push ds
         push di
         mov ax, 0x1e0

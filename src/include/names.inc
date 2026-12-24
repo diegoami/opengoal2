@@ -27,22 +27,22 @@
 
 ; Data-segment offsets (DS = 2581)
 manager_loop           equ 0x7B68   ; word: loop variable of the main program
-dat_block_1            equ 0x9B68   ; far ptr, 0x810 bytes
-dat_block_2            equ 0x9B6C   ; far ptr, 0x8387 bytes
-dat_block_3            equ 0x9B70   ; far ptr, 0xBF5 bytes
-dat_block_4            equ 0x9B74   ; far ptr, 0x6DB bytes
-dat_block_5            equ 0x9B78   ; far ptr, 0x87 bytes
+country_names            equ 0x9B68   ; far ptr, 0x810 bytes
+player_names            equ 0x9B6C   ; far ptr, 0x8387 bytes
+initials            equ 0x9B70   ; far ptr, 0xBF5 bytes
+manager_names            equ 0x9B74   ; far ptr, 0x6DB bytes
+manager_initials            equ 0x9B78   ; far ptr, 0x87 bytes
 countries              equ 0xA917   ; far ptr to 191-byte records, index 1..128
 players                equ 0xA91B   ; far ptr to 20-byte records
 team_table             equ 0xA91F   ; far ptr to 3-byte records; byte 0 of record 128+m is manager m's country
 game_state             equ 0xA923   ; far ptr; byte 0 is the number of managers
-game_block_A927        equ 0xA927   ; far ptr, purpose not established here
-game_block_A92B        equ 0xA92B   ; far ptr, purpose not established here
-game_block_A92F        equ 0xA92F   ; far ptr, purpose not established here
-game_block_A933        equ 0xA933   ; far ptr, purpose not established here
+pool        equ 0xA927   ; far ptr, purpose not established here
+fixtures        equ 0xA92B   ; far ptr, purpose not established here
+country_fixtures        equ 0xA92F   ; far ptr, purpose not established here
+group_tables        equ 0xA933   ; far ptr, purpose not established here
 game_block_A937        equ 0xA937   ; far ptr, purpose not established here
 game_block_A93B        equ 0xA93B   ; far ptr, purpose not established here
-game_block_A93F        equ 0xA93F   ; far ptr, purpose not established here
+scorers        equ 0xA93F   ; far ptr, purpose not established here
 set_const_695A         equ 0x695A   ; 32-byte set constant
 set_const_697A         equ 0x697A   ; 32-byte set constant
 set_union_A943         equ 0xA943   ; 32-byte set variable
@@ -95,6 +95,31 @@ line_count             equ 0x99B6
 unused_99B8            equ 0x99B8
 draw_row               equ 0x99BA
 help_file              equ 0x99BB
+
+; Globals of units not recovered yet, used by unit 000E
+managers_fixture       equ 0x9B43
+match_stats            equ 0x7B7E
+match_scorers          equ 0x7BD1
+pool_base              equ 0x6D18
+class_first_fixture    equ 0x6936
+continent_colour       equ 0x6906
+continent_adjective    equ 0x690A
+position_name          equ 0x69B6
+continent_name         equ 0x6E9A
+home_or_away           equ 0x6EBA
+
+; Globals of unit 000E (src/pascal/u000e.pas)
+tune                   equ 0x0002
+wanted_position        equ 0x0022
+advice                 equ 0x0024
+expected_place         equ 0x0074
+young_age              equ 0x0076
+replacement_age        equ 0x0078
+congratulation         equ 0x007A
+speed_bar              equ 0x00AA
+menu_line              equ 0x00B0
+menu_row               equ 0x00B2
+menu_width             equ 0x00B8
 
 ; Fields of the 191-byte country record
 COUNTRY_SIZE           equ 0xBF

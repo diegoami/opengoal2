@@ -118,7 +118,7 @@ procedure save_bottom_line;
 procedure restore_bottom_line;
 procedure hide_cursor;
 function random_step(var seed: word; n: word): word;
-function random_1_to_n(n: word): word;
+function random_1_to_n(n: word): integer;
 function random_is_one(n: word): boolean;
 function random_coin_flip: boolean;
 function key_waiting: boolean;
@@ -498,7 +498,7 @@ begin
     $89/$56/$FE);     { mov  [bp-2],dx    the result }
 end;
 
-function random_1_to_n(n: word): word;
+function random_1_to_n(n: word): integer;
 begin
   random_1_to_n := random_step(rng_word_ptr^, n);
 end;
