@@ -149,6 +149,12 @@ def known_names():
     return routines, data
 
 
+def stub_addresses() -> dict[str, str]:
+    """Routines that the sources only declare: src/pascal/stubs.tsv gives their addresses."""
+    rows = [l.split("\t") for l in (SOURCES / "stubs.tsv").read_text().splitlines() if l and l[0] != "#"]
+    return {name.upper(): f"r_{address.replace(':', '_')}" for address, name in rows}
+
+
 class Names:
     """Symbols for the addresses in one compiled program."""
 
@@ -156,6 +162,7 @@ class Names:
         self.a = a
         self.routines, self.data_names = known_names()
         self.library = json.loads(LIBRARY.read_text())
+        self.stubs = stub_addresses()
         self.sizes = curated.recorded(curated.UNIT_RECORD)
         self.starts = {v: k for k, v in a.symbols.items()}
         self.bases = sorted((v - a.data, k) for k, v in a.symbols.items() if v >= a.data)
@@ -169,6 +176,8 @@ class Names:
                 if whole and start <= target < start + size:
                     return f"r_{where[:4]}_{target - start:04X}"
         name = self.starts.get(target)
+        if name in self.stubs:
+            return self.stubs[name]
         if name in self.routines:
             return self.routines[name]
         # Unit start-up parts have no symbol of their own: the order of the first calls names them.
@@ -185,9 +194,13 @@ class Names:
         constants, variables = (self.a.symbols[n] - self.a.data for n in ("OVRCODELIST", "DOSERROR"))
         if value >= variables:
             return f"library_variables + {value - variables}"
-        base, name = max(b for b in self.bases if b[0] <= value)
+        base, name = max((b for b in self.bases if b[0] <= value), default=(0, "GAP_"))
+        if name.startswith("GAP_"):                     # before an array from 1: its first element less an element's size
+            base, name = min(b for b in self.bases if b[0] > value)
         if name in self.data_names:
-            return f"{self.data_names[name]} + {value - base}"
+            return f"{self.data_names[name]} + ({value - base})"
+        if name.startswith("PACKED_"):                  # a screen of a unit not recovered yet, named by its offset
+            return f"0x{name[7:]} + {value - base}"
         if value >= constants and base <= self.a.symbols["TEST8087"] - self.a.data:
             return f"library_constants + {value - constants}"
         raise SystemExit(f"no address in names.inc for the data symbol {name}")

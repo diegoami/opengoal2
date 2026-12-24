@@ -6,6 +6,7 @@
   mixed     the same with recovered routines from compiled Pascal, as build/MIXED.EXE    (Turbo Pascal 5.5)
   verify    compare build/GOAL.EXE and every routine with the original                           (private input)
   progress  print the inventory
+  lift SSSS [OOOO ...]   draft Pascal for a unit from src/units (lift.py)
   play      run the original and the rebuilt program in DOSBox and compare the screens           (private input)
 """
 import json
@@ -133,6 +134,10 @@ def do_play(kind="rebuilt"):
 COMMANDS = {"unpack": do_unpack, "analyze": do_analyze, "build": do_build, "mixed": do_mixed, "verify": do_verify, "play": do_play,
             "progress": lambda: print((progress.INVENTORY / "progress.json").read_text(), end="")}
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["lift"]:
+        from . import lift
+        lift.main(*sys.argv[2:])
+        raise SystemExit
     if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
         raise SystemExit(__doc__)
     COMMANDS[sys.argv[1]](*sys.argv[2:])

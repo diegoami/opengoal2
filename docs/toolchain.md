@@ -86,7 +86,12 @@ What the matched routines showed about this compiler and this author:
 | `ret` in a routine nobody else calls | declared in the implementation part only |
 | `[bp+disp16]` with a small offset | an identifier inside `inline()` |
 | `23E4:025D` with a size | assignment of whole arrays or records |
-| `cbw` on a byte | `shortint` |
+| `cbw` on a byte | a `shortint`, or a boolean expression converted with `ord` or used in arithmetic |
+| `xor ah,ah` on a boolean or `shortint` | an explicit `byte(...)` |
+| `mov ax,N / push ax` against `mov al,N / push ax` | a `word` parameter against a `byte` one, whatever the callee reads |
+| `jl`, `jg` or `cwd` on a function's result | the function is an `integer` one; its own code does not show it |
+| `mov [bp-n],di / mov [bp-n+2],es` | `with ... do`; the statement ends where another temporary takes the place |
+| `cmp byte ptr s,0` | `s = ''` (or `length(s) = 0`) |
 | An odd address after a byte, an even one after a gap | variables of one `var` or `const` block are packed ({$A-}); each block starts even |
 | A block of constants missing from the link | nothing refers to any constant of that block |
 
