@@ -51,6 +51,7 @@ With the original as well, to check and to extend the work:
     make analyze        # disassembly into src/units and build/gen (private)
     make verify         # against the original, by routine and as a whole
     make play           # original and compiled in DOSBox with the same keys, screens compared
+    make scenarios      # both in step through a match, two seasons, saving and loading: their memory compared (about 7 minutes)
     make play-shifted   # the same with every segment moved, to show that segment references are symbolic
 
 `python3 unpack.py GOAL.EXE [image.bin]` still decodes the image alone.

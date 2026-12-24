@@ -3,7 +3,7 @@
 PY = $(shell if [ -x .venv/bin/python ]; then echo .venv/bin/python; else echo python3; fi)
 RUN = $(PY) -m opengoal2
 
-.PHONY: help bootstrap fetch compiler unpack analyze compile build verify test progress play play-shifted clean
+.PHONY: help bootstrap fetch compiler unpack analyze compile build verify test progress play play-shifted scenarios clean
 help:
 	@echo "bootstrap  Python packages in .venv; checks nasm"
 	@echo "fetch      copy the private original from Drive (rclone, read-only)"
@@ -16,6 +16,7 @@ help:
 	@echo "test       public tests; private ones are skipped without the original"
 	@echo "progress   print inventory/progress.json"
 	@echo "play*      original and rebuilt in DOSBox, screens compared (play-shifted: every segment moved)"
+	@echo "scenarios* a watched match, two seasons, saving and loading: memory of both programs compared at every key"
 	@echo "clean      remove build/"
 bootstrap:
 	@command -v nasm >/dev/null || { echo "install nasm 2.16 (apt-get install nasm)"; exit 1; }
@@ -26,7 +27,7 @@ compiler:
 	tools/unpack_compiler.sh "$(ARCHIVE)"
 fetch:
 	tools/fetch_original.sh
-unpack analyze compile build verify progress play:
+unpack analyze compile build verify progress play scenarios:
 	$(RUN) $@
 play-shifted:
 	$(RUN) play shifted

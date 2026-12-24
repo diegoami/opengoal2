@@ -13,7 +13,7 @@ byte-identical to the unpacked reference ([docs/toolchain.md](docs/toolchain.md)
 | [R3](https://github.com/diegoami/opengoal2/issues/4) | High-level decompilation with mixed builds | R0; per routine, R2's types | Pascal that compiles to the original's bytes | `make compiler compile verify` |
 | [R4](https://github.com/diegoami/opengoal2/issues/5) | Simulation and management routines | R2, R3 | the game units in Pascal | `make compile verify progress` |
 | [R5](https://github.com/diegoami/opengoal2/issues/6) | Complete source-based reconstruction | R4 | EXE built with the original absent | `make bootstrap compile` |
-| [R6](https://github.com/diegoami/opengoal2/issues/7) | Verification and frozen release | R5 | verified build, coverage report, proposed tag | `make compile build verify test play` |
+| [R6](https://github.com/diegoami/opengoal2/issues/7) | Verification and frozen release | R5 | verified build, coverage report, proposed tag | `make compile build verify test play scenarios` |
 
 ## R0: Binary analysis and reproducible toolchain
 - The image and relocations agree between `unpack.py`, the packed table and a loader sharing no code with them.
@@ -56,8 +56,8 @@ byte-identical to the unpacked reference ([docs/toolchain.md](docs/toolchain.md)
 
 ## R6: Verification and frozen release
 - The unpacked reference is matched, or every difference is listed and explained. The packed file is addressed separately.
-- Held-out scenarios (a watched match, a season, save and resume) agree with the original in state and random draws.
-- Tracked files are audited for private material. Release notes and a tag are proposed; the owner tags.
+- Held-out scenarios (a watched match, a season, save and resume) agree with the original in state and random draws. (Done 2026-12-24: `make scenarios`.)
+- Tracked files are audited for private material. Release notes and a tag are proposed ([docs/release-1.0.md](docs/release-1.0.md)); the owner tags.
 
 ## Decided
 - 2026-12-24, the owner: recovered code of whole game units, with the original texts in them, may be published in this public
