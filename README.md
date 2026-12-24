@@ -1,9 +1,8 @@
 # opengoal2
 
 A decompilation of *Goal (version 2)* (New Era Software, 1993): human-readable, compilable source recovered from
-the owner-supplied `GOAL.EXE`, and a reproducible build that reconstructs a working DOS executable from it. The
-method is that of matching decompilations and OpenRT3: the original is the oracle, and mixed builds stay
-runnable while recovered source replaces generated source.
+the owner-supplied `GOAL.EXE`, and a reproducible build that makes the working DOS program from it. The
+method is that of matching decompilations and OpenRT3: the original is the oracle, and source counts when it compiles to its bytes.
 
 [goal2-archaeology](https://github.com/diegoami/goal2-archaeology) documents the game's behaviour,
 [goal2](https://github.com/diegoami/goal2) and [goal2rust](https://github.com/diegoami/goal2rust) are modern
@@ -11,29 +10,38 @@ implementations. This repository repeats none of that; it uses their findings as
 
 ## State
 
-`make mixed` builds the complete game from this repository and the user's own copy of Turbo Pascal 5.5, **without the original
-executable**. The result is an uncompressed `GOAL.EXE`, byte-identical to the unpacked original, that runs in DOSBox.
-Of its 185,216 image bytes
+**The source is complete.** `make compile` runs the user's own copy of Turbo Pascal 5.5 on `src/pascal`, without the original executable,
+and what the compiler links is the original program: all 185,216 bytes of the load image and all 1,916 relocations. Nothing is
+patched or added afterwards. The result is an uncompressed EXE that runs in DOSBox. Of its bytes
 
-- 149,847 are compiled from recovered Pascal (`src/pascal/`): **all 609 routines the author wrote**, 144,832 bytes of code, and 5,015 of their
-  constants. The units are the main program, the news screens and main menu 000E, the match 0791, the help viewer 16D6, the state of the game 1771
-  (countries, players, tactics, fixtures, competitions, saved games), the utility unit 214B (screens, prompts, keys, files, printing, sound,
-  random numbers) and two small ones;
-- 26,585 are the rest of the data segment, mostly packed screens, texts and tables, still a generated listing
-  (`src/units/seg_2581.asm`), not yet Pascal constants;
-- 8,784 are Borland's run-time library, linked from the user's `TURBO.TPL` and never committed.
+- 144,832 are the code of all 609 routines the author wrote, and 31,530 their constants: texts, tables, packed screens;
+- 8,854 are Borland's run-time library, which the compiler links from the user's `TURBO.TPL`; it is never committed.
+
+| Unit | What |
+| --- | --- |
+| `goal.pas` | the main program |
+| `u000e.pas` | news, bulletins, the main menu |
+| `u0791.pas` | the match: engine, pitch, commentary, action replay, line-ups. Written with Turbo Pascal 5.5 objects |
+| `u16d6.pas` | the help viewer |
+| `u1771.pas` | countries, squads, players, tactics, fixtures, competitions, saved games |
+| `globals.pas` | shared types, tables, screens and the state of the game |
+| `u214b.pas` | screens, prompts, keys, files, printing, sound, random numbers |
+| `u2138.pas`, `u2139.pas` | an empty unit; the heap |
+
+What a compiled program does not keep is not recovered but ours: the names, the comments, the names of the units, and the split of some
+declarations. Conditions that the author had switched off with constants show as `true` and `false`. The packed file that was sold (LZEXE 0.91) is not reproduced.
 
 `make progress` prints the counts
 ([inventory/progress.json](inventory/progress.json)).
 
 ## Use
 
-Needs Python 3.10+, NASM 2.16 and DOSBox; `7zip mtools` for `make compiler`; `xvfb xdotool imagemagick` for `make play`.
+Needs Python 3.10+, DOSBox, and NASM 2.16 for the disassembly; `7zip mtools` for `make compiler`; `xvfb xdotool imagemagick` for `make play`.
 
     make bootstrap      # Python packages in .venv
     make compiler ARCHIVE=tp55.7z   # Turbo Pascal 5.5 from your own copy (a free download from Borland)
-    make build          # build/GOAL.EXE from src/ and the compiler's library
-    make mixed          # the same with the recovered routines compiled from Pascal: build/MIXED.EXE
+    make compile        # build/COMPILED.EXE from src/pascal, checked by hashes
+    make build          # build/GOAL.EXE from the disassembly in src/units instead: an independent check
     make test           # tests that need the compiler or the original are skipped without them
 
 With the original as well, to check and to extend the work:
@@ -42,7 +50,7 @@ With the original as well, to check and to extend the work:
     make unpack         # image, relocations and entry state, checked against the original's own unpacking stub
     make analyze        # disassembly into src/units and build/gen (private)
     make verify         # against the original, by routine and as a whole
-    make play           # original and rebuilt in DOSBox with the same keys, screens compared
+    make play           # original and compiled in DOSBox with the same keys, screens compared
     make play-shifted   # the same with every segment moved, to show that segment references are symbolic
 
 `python3 unpack.py GOAL.EXE [image.bin]` still decodes the image alone.
@@ -51,9 +59,9 @@ With the original as well, to check and to extend the work:
 
 | Path | What |
 | --- | --- |
+| `src/pascal/` | **the source**. `library.pas` is not part of the game: it makes the compiler's library available to `make build` |
 | `src/units/` | the author's units and the data segment as generated assembly; rewritten by `make analyze`, never edited |
-| `src/pascal/` | recovered Pascal; `recovered.tsv` lists what it stands for |
-| `src/asm/` | the same or further routines as hand-understood assembly; the first line of each names the range it replaces |
+| `src/asm/` | some routines as hand-understood assembly; the first line of each names the range it replaces |
 | `src/include/` | macros, names and the MZ header |
 | `opengoal2/` | analysis and build tools |
 | `inventory/` | routines, names (reused, with their source) and measured progress |

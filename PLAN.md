@@ -1,7 +1,6 @@
 # Roadmap
 
-Goal: `make bootstrap && make build && make verify` produce a working `build/GOAL.EXE` from recovered source, at the end
-without the original. The original stays the verification oracle. Counts: `make progress`. Status: the issues.
+Goal: `make bootstrap compile verify` produce the working game from recovered source, without the original. The original stays the verification oracle. Counts: `make progress`. Status: the issues.
 
 A milestone is done when every criterion holds on a clean checkout with the private inputs. "Matching" means
 byte-identical to the unpacked reference ([docs/toolchain.md](docs/toolchain.md)).
@@ -11,10 +10,10 @@ byte-identical to the unpacked reference ([docs/toolchain.md](docs/toolchain.md)
 | [R0](https://github.com/diegoami/opengoal2/issues/1) | Binary analysis and reproducible toolchain | none | validated image, relocations, entry state; compiler identified | `make bootstrap fetch unpack test` |
 | [R1](https://github.com/diegoami/opengoal2/issues/2) | Complete disassembly and executable reassembly | R0 | `build/GOAL.EXE` from assembly, running in DOSBox | `make analyze build verify play play-shifted` |
 | [R2](https://github.com/diegoami/opengoal2/issues/3) | Symbol, type, record and run-time recovery | R1 | named, typed globals and records used by the build | `make analyze build verify progress` |
-| [R3](https://github.com/diegoami/opengoal2/issues/4) | High-level decompilation with mixed builds | R0; per routine, R2's types | EXE mixing compiled Pascal with assembly | `make compiler build mixed verify` |
-| [R4](https://github.com/diegoami/opengoal2/issues/5) | Simulation and management routines | R2, R3 | the game units in Pascal | `make build verify progress` |
-| [R5](https://github.com/diegoami/opengoal2/issues/6) | Complete source-based reconstruction | R4 | EXE built with the original absent | `make bootstrap build` |
-| [R6](https://github.com/diegoami/opengoal2/issues/7) | Verification and frozen release | R5 | verified build, coverage report, proposed tag | `make build verify test play` |
+| [R3](https://github.com/diegoami/opengoal2/issues/4) | High-level decompilation with mixed builds | R0; per routine, R2's types | Pascal that compiles to the original's bytes | `make compiler compile verify` |
+| [R4](https://github.com/diegoami/opengoal2/issues/5) | Simulation and management routines | R2, R3 | the game units in Pascal | `make compile verify progress` |
+| [R5](https://github.com/diegoami/opengoal2/issues/6) | Complete source-based reconstruction | R4 | EXE built with the original absent | `make bootstrap compile` |
+| [R6](https://github.com/diegoami/opengoal2/issues/7) | Verification and frozen release | R5 | verified build, coverage report, proposed tag | `make compile build verify test play` |
 
 ## R0: Binary analysis and reproducible toolchain
 - The image and relocations agree between `unpack.py`, the packed table and a loader sharing no code with them.
@@ -40,7 +39,7 @@ byte-identical to the unpacked reference ([docs/toolchain.md](docs/toolchain.md)
 - One command compiles Pascal with the owner-supplied Turbo Pascal 5.5 under DOSBox, headless, and extracts each routine's code.
 - The switches are determined by matching. The first routines match byte for byte: `random_1_to_n` (214B:06B1),
   `country_rating` (1771:10E7), the unit 2139 and the main program.
-- A mixed EXE takes matched routines from compiled Pascal and the rest from assembly, and verifies.
+- Until everything was recovered, a mixed EXE took matched routines from compiled Pascal and the rest from assembly. It is not needed any more.
 - A deliberate mismatch is reported at its first difference. A routine that is equivalent but not matching is listed as such, with its behavioural test.
 
 ## R4: Simulation and management routines
@@ -50,10 +49,10 @@ byte-identical to the unpacked reference ([docs/toolchain.md](docs/toolchain.md)
 - Original quirks (overflow, unused draws, uninitialised reads) are kept and noted.
 
 ## R5: Complete source-based reconstruction
-- `make mixed` succeeds without the original, using committed source and the user's own compiler and its library. (True since
-  2026-12-24. No generated code is left; 26,585 bytes of the data segment still come from a generated listing.)
+- `make compile` succeeds without the original, using committed source and the user's own compiler and its library.
 - No `source_origin_bytes` entry in the inventory is generated: every byte comes from recovered source or the user's own
   compiler library.
+- Done 2026-12-24: the image and the relocations that TPC links are the original's.
 
 ## R6: Verification and frozen release
 - The unpacked reference is matched, or every difference is listed and explained. The packed file is addressed separately.

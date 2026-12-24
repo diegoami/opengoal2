@@ -15,6 +15,7 @@ import time
 from .exe import BUILD, ORIGINAL
 
 # A new game: one manager, the third country offered, a typed name, then the bulletins and the main menu.
+SHOTS = 4                           # of every step: a text cursor blinks, even between two runs of the original
 STEPS = [("title", []), ("players", ["n"]), ("countries", ["Return"]), ("name", ["Down", "Down", "Return"]),
          ("typed", list("TEST")), ("bulletin", ["Return"]), ("bulletin2", ["Return"]), ("menu", ["Return"])]
 CONFIG = """[sdl]
@@ -34,7 +35,7 @@ GOAL.EXE
 """
 
 
-def session(exe: Path, shots: Path, display: int) -> list[Path]:
+def session(exe: Path, shots: Path, display: int) -> list[list[Path]]:
     from PIL import Image  # noqa: F401  (fail early when Pillow is missing)
     shots.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, DISPLAY=f":{display}", SDL_VIDEODRIVER="x11", SDL_AUDIODRIVER="dummy")
@@ -60,9 +61,13 @@ def session(exe: Path, shots: Path, display: int) -> list[Path]:
                 time.sleep(1.5)
                 if box.poll() is not None:
                     raise RuntimeError(f"DOSBox ended before step {label}")
-                path = shots / f"{i}-{label}.png"
-                subprocess.run(["import", "-window", "root", str(path)], env=env, check=True, **quiet)
-                out.append(path)
+                taken = []
+                for n in range(SHOTS):
+                    path = shots / f"{i}-{label}{f'.{n}' if n else ''}.png"
+                    subprocess.run(["import", "-window", "root", str(path)], env=env, check=True, **quiet)
+                    taken.append(path)
+                    time.sleep(0.13)
+                out.append(taken)
             return out
         finally:
             for p in (box, server):
@@ -78,9 +83,10 @@ def compare(rebuilt: Path = BUILD / "GOAL.EXE") -> list[dict]:
         second = pool.submit(session, rebuilt, BUILD / "screens" / "rebuilt", 92)
         pairs = list(zip(first.result(), second.result()))
     rows = []
-    for a, b in pairs:
-        x, y = Image.open(a).convert("RGB"), Image.open(b).convert("RGB")
-        delta = ImageChops.difference(x, y).convert("L").point(lambda v: 255 if v else 0)
-        rows.append({"step": a.stem, "colours": len(x.getcolors(1 << 24)),
-                     "different_pixels": delta.histogram()[255], "box": delta.getbbox()})
+    for firsts, seconds in pairs:
+        pictures = [[Image.open(f).convert("RGB") for f in taken] for taken in (firsts, seconds)]
+        best = min((ImageChops.difference(x, y).convert("L").point(lambda v: 255 if v else 0) for x in pictures[0] for y in pictures[1]),
+                   key=lambda delta: delta.histogram()[255])
+        rows.append({"step": firsts[0].stem, "colours": len(pictures[0][0].getcolors(1 << 24)),
+                     "different_pixels": best.histogram()[255], "box": best.getbbox()})
     return rows
