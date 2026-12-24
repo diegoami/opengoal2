@@ -47,20 +47,21 @@ instruction occurs; no stack-check call follows a prologue ({$S-}, inferred).
 
 ## Compiler
 
-**Turbo Pascal 5.5.** Confidence: Turbo Pascal, very high (verified features above). Version 5.5, high, but reused.
+**Turbo Pascal 5.5**, the release of 2 May 1989. Confidence: as good as certain.
 
-- Reused, goal2-archaeology `experiments/E035-tp-version` at 272639d4: probes compiled with 4.0, 5.0, 5.5, 6.0, 7.0 and 7.01; only 5.5's
-  System unit reproduces 23E4 (99.7 % of its instructions by skeleton, 5.0 next with 89.5 %, differing in GetMem, FreeMem, Pos
-  and Real arithmetic). It could not be repeated here: the compilers are on the owner's computer.
-- Verified here and consistent with it: the start-up saves 18 interrupt vectors (00 02 1B 23 24 34–3F 75), the table E035 found only
-  in 5.0 and 5.5.
-- Not established: which build of 5.5, and the exact compiler switches.
+- Verified, `make build mixed`: `TURBO.TPL` of this copy links to the game's three library units byte for byte (8,784 bytes, data addresses
+  symbolic), and `TPC.EXE` compiles the recovered Pascal to the original's exact code.
+- Verified: E035's probes `t1.pas` and `t4.pas` compile here to the hashes it recorded. Reused from it (goal2-archaeology
+  `experiments/E035-tp-version` at 272639d4): 4.0, 5.0, 6.0, 7.0 and 7.01 do not reproduce the System unit; they were not tried here.
+- Verified: stack checking is off ({$S-}); with it on, every procedure and function starts with a call the original lacks. The defaults fit the routines recovered so far.
+- The compiler evaluates the right operand first, so the order of the code shows the order of the source expression.
+- Not established: the other switches, where no recovered routine depends on them.
 - Inferred: 25 instructions in 214B (and 8 in 000E, not examined) use a 16-bit displacement where 8 bits suffice (`8B 8E 08 00`). That is what an
-  `inline(…/param/…)` statement emits, and 5.5 has no `asm` block, so those bodies were probably inline machine code.
+  `inline(…/param/…)` statement emits, and 5.5 has no `asm` block, so those bodies were probably inline machine code. `random_step` is one, and matches when written so.
 
 | Candidate | Decision |
 | --- | --- |
-| Turbo Pascal 5.5 | the matching compiler for R3 onward. Borland later offered 5.5 as a free download; secondary sources say for personal use, and its licence text was not checked here, so redistribution is not assumed. Run in DOSBox, never committed; `make fetch` checks its hash |
+| Turbo Pascal 5.5 | the matching compiler and the source of the library units. Borland later offered 5.5 as a free download; secondary sources say for personal use, and its licence text was not checked here, so redistribution is not assumed. Run in DOSBox, never committed; `make fetch` checks its hash |
 | Turbo Pascal 4, 5.0, 6, 7 / Borland Pascal | excluded by E035's comparison |
 | Turbo C, Borland C++, Open Watcom, other C | excluded: length-prefixed strings, callee-cleaned stacks, 32-byte sets, 6-byte Reals and the unit start-up sequence are Turbo Pascal's |
 | Free Pascal | not a matching compiler (different code generator and run-time library). Possibly useful later as a syntax check |
@@ -81,7 +82,7 @@ instruction occurs; no stack-check call follows a prologue ({$S-}, inferred).
 | Generated assembly | `src/units` (committed) and `build/gen` (private); reassemblable, not understood |
 | Reassemblable | the mnemonic text gives the original bytes back under NASM, proved per instruction in `make analyze` |
 | Manually understood assembly | `src/asm/`, committed, explained and named |
-| High-level recovered | Pascal that compiles; none yet |
+| High-level recovered | Pascal in `src/pascal`, listed in its `routines.tsv`; counted only when its bytes match (`make mixed`) |
 | Behaviourally verified | tested against an independent model or the original; `tests/` lists them |
 
 `unknown` bytes are not guessed at. Most are run-time library routines that nothing references, their numeric

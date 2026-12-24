@@ -53,3 +53,7 @@ COUNTRY_SIZE           equ 0xBF
 COUNTRY_GROUP_RANK     equ 0x2A   ; 1..32 inside its group of 32
 COUNTRY_WORLD_RANK     equ 0x2B   ; 1..128
 COUNTRY_GROUP          equ 0x2C   ; 1..4
+
+; Global data of the run-time library, as the compiler's linker lays it out
+library_constants      equ 0x7B2C   ; System's typed constants, from OVRCODELIST
+library_variables      equ 0xAAA6   ; the variables of Dos, Crt and System, from DOSERROR

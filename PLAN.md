@@ -11,7 +11,7 @@ byte-identical to the unpacked reference ([docs/toolchain.md](docs/toolchain.md)
 | [R0](https://github.com/diegoami/opengoal2/issues/1) | Binary analysis and reproducible toolchain | none | validated image, relocations, entry state; compiler identified | `make bootstrap fetch unpack test` |
 | [R1](https://github.com/diegoami/opengoal2/issues/2) | Complete disassembly and executable reassembly | R0 | `build/GOAL.EXE` from assembly, running in DOSBox | `make analyze build verify play play-shifted` |
 | [R2](https://github.com/diegoami/opengoal2/issues/3) | Symbol, type, record and run-time recovery | R1 | named, typed globals and records used by the build | `make analyze build verify progress` |
-| [R3](https://github.com/diegoami/opengoal2/issues/4) | High-level decompilation with mixed builds | R0, Turbo Pascal 5.5; per routine, R2's types | EXE mixing compiled Pascal with assembly | `make build verify play` |
+| [R3](https://github.com/diegoami/opengoal2/issues/4) | High-level decompilation with mixed builds | R0; per routine, R2's types | EXE mixing compiled Pascal with assembly | `make compiler build mixed verify` |
 | [R4](https://github.com/diegoami/opengoal2/issues/5) | Simulation and management routines | R2, R3 | the game units in Pascal | `make build verify progress` |
 | [R5](https://github.com/diegoami/opengoal2/issues/6) | Complete source-based reconstruction | R4 | EXE built with the original absent | `make bootstrap build` |
 | [R6](https://github.com/diegoami/opengoal2/issues/7) | Verification and frozen release | R5 | verified build, coverage report, proposed tag | `make build verify test play` |
@@ -33,7 +33,7 @@ byte-identical to the unpacked reference ([docs/toolchain.md](docs/toolchain.md)
 - The data segment is split into typed constants and variables with names; every DS reference in committed source is symbolic.
 - The 191-byte country and 20-byte player records and the GOAL.DAT and save layouts are declared once, with field widths and
   signedness, and checked against the code that uses them. Unresolved fields are listed.
-- Run-time library routines are identified against the compiler's own TURBO.TPL and leave the list of code to recover.
+- Run-time library routines come from the compiler's own TURBO.TPL and leave the list of code to recover. (Done: `make build`.)
 - Reused names are promoted from lead to checked one by one.
 
 ## R3: High-level decompilation with mixed builds
@@ -49,19 +49,17 @@ byte-identical to the unpacked reference ([docs/toolchain.md](docs/toolchain.md)
 - Original quirks (overflow, unused draws, uninitialised reads) are kept and noted.
 
 ## R5: Complete source-based reconstruction
-- `make build` succeeds with `.cache` absent, using committed source and the user's own compiler and its library.
-- No `source_origin_bytes` entry in the inventory is generated or private: every byte comes from recovered source or the
-  user's own compiler library.
+- `make mixed` succeeds without the original, using committed source and the user's own compiler and its library. (True since
+  2026-12-24, with generated assembly for most of the game.)
+- No `source_origin_bytes` entry in the inventory is generated: every byte comes from recovered source or the user's own
+  compiler library.
 
 ## R6: Verification and frozen release
 - The unpacked reference is matched, or every difference is listed and explained. The packed file is addressed separately.
 - Held-out scenarios (a watched match, a season, save and resume) agree with the original in state and random draws.
 - Tracked files are audited for private material. Release notes and a tag are proposed; the owner tags.
 
-## Decision waiting for the owner
-A Turbo Pascal 5.5 copy where a session can reach it: `TP55/TPC.EXE` and `TP55/TURBO.TPL` in the private Drive folder, which
-`make fetch` copies and checks by hash. It is a free download, so the obstacle is access, not permission to use it. R3 cannot start without it.
-
 ## Decided
 - 2026-12-24, the owner: recovered code of whole game units, with the original texts in them, may be published in this public
   repository, and so may the data segment (2581: team names, tables, screens). The Borland run-time library units (235C, 2382, 23E4) are never committed.
+- 2026-12-24, the owner: supplied Turbo Pascal 5.5. The compiler and its library stay out of the repository.

@@ -19,9 +19,7 @@
     "game_units": 609,
     "named_from_archaeology": 671,
     "in_hand_understood_assembly": 8,
-    "decompiled_to_high_level": 0,
-    "high_level_compiled": 0,
-    "high_level_byte_matching": 0
+    "in_pascal_byte_matching": 8
   },
   "instructions": {
     "disassembled": 57509,
@@ -34,11 +32,11 @@
     "in_undecoded_bytes": 1
   },
   "source_origin_bytes": {
-    "committed_hand_understood_assembly": 752,
+    "committed_pascal_byte_matching": 752,
+    "committed_hand_understood_assembly_only": 0,
     "committed_generated_assembly": 144080,
     "committed_generated_data_segment": 31600,
-    "committed_high_level": 0,
-    "private_generated_run_time_library": 8784
+    "run_time_library_from_the_users_compiler": 8784
   },
   "opaque_bytes": {
     "note": "bytes emitted as byte or word directives, contents not understood; no incbin is used",

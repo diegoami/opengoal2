@@ -7,8 +7,8 @@ goal2-archaeology and goal2 have other purposes: do not duplicate or modify them
 ## Rules
 1. **The original decides.** Other repositories are leads. Record the source and commit of anything reused, and check it here before
    calling it verified.
-2. **The build stays matching.** `make analyze build verify test` passes before every commit that touches `src/` or `opengoal2/`.
-   Without the private input run `make test` and say what was not checked.
+2. **The build stays matching.** `make analyze build mixed verify test` passes before every commit that touches `src/` or `opengoal2/`.
+   Without the private inputs (the original; Turbo Pascal 5.5) run `make test` and say what was not checked.
 3. **Fidelity.** Keep integer widths, overflow, calling conventions, random draws, data layouts and quirks. No improvements,
    modernisation or guessed mechanics.
 4. **Honest counts.** Keep the terms of docs/toolchain.md apart. Generated assembly is not recovered source; a binary in a
@@ -23,3 +23,8 @@ goal2-archaeology and goal2 have other purposes: do not duplicate or modify them
 Take the range from `src/units/seg_SSSS.asm` (generated: never edit it), write it to `src/asm/SSSS_OOOO_name.asm` with `;@range SSSS:OOOO-OOOO` (end
 exclusive) as the first line, explain it, name what it uses in `src/include/names.inc`, and run the commands of rule 2. `make analyze`
 records its hash in `inventory/curated.json`. Add a behavioural test where a model exists.
+
+## Recovering a routine in Pascal
+Write it in the unit's file in `src/pascal/`, give the globals it uses their address in `names.inc`, add its address and symbol to
+`src/pascal/routines.tsv`, give it a `src/asm` file as above, and run `make mixed`: it names every routine that does not match. Routines called but not yet
+recovered are stubs marked `@stub`. When the code differs only in the order of evaluation, exchange operands (docs/toolchain.md).

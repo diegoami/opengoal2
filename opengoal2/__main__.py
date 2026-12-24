@@ -1,8 +1,9 @@
 """python3 -m opengoal2 COMMAND
 
   unpack    validate the image, relocations and entry state against the packed file's own stub   (private input)
-  analyze   disassemble, prove encodings, write build/gen, src/units, inventory                   (private input)
-  build     assemble build/gen and src into build/GOAL.EXE; does not open the original
+  analyze   disassemble, prove encodings, write src, build/gen, inventory                        (private input)
+  build     assemble src and the run-time library into build/GOAL.EXE; does not open the original
+  mixed     the same with recovered routines from compiled Pascal, as build/MIXED.EXE    (Turbo Pascal 5.5)
   verify    compare build/GOAL.EXE and every routine with the original                           (private input)
   progress  print the inventory
   play      run the original and the rebuilt program in DOSBox and compare the screens           (private input)
@@ -10,7 +11,7 @@
 import json
 import sys
 
-from . import curated, dis, emit, emu, exe, play, progress
+from . import curated, dis, emit, emu, exe, library, pascal, play, progress
 
 
 def do_unpack():
@@ -34,19 +35,60 @@ def do_analyze():
     emit.write(a, listing, units=curated.UNITS)
     curated.record(p.image)
     curated.record_units(a)
+    pascal.record_library(a)
     out = progress.write_progress(a, listing, progress.write_routines(a))
     print(f"{out['routines']['discovered']} routines, {out['instructions']['disassembled']} instructions, "
           f"{out['bytes']['unknown_in_code_segments']} unknown bytes; wrote build/gen, src/units and inventory/")
 
 
+def library_folder():
+    """Where the run-time library units come from: the user's compiler, else an earlier `make analyze`."""
+    if pascal.available():
+        print("run-time library: linked from .cache/tp55/TURBO.TPL")
+        return library.build()
+    if (exe.BUILD / "gen" / "seg_23E4.asm").exists():
+        print("run-time library: disassembled from the private original (no Turbo Pascal 5.5 in .cache/tp55)")
+        return exe.BUILD / "gen"
+    raise SystemExit("the run-time library units are not committed: put Turbo Pascal 5.5 in .cache/tp55 (docs/toolchain.md), "
+                     "or run `make analyze` with the private original")
+
+
+def report(path):
+    want = json.loads((progress.INVENTORY / "reference.json").read_text())["unpacked_reference_exe"]["sha256"]
+    got = exe.sha256(path.read_bytes())
+    print(f"{path.relative_to(exe.ROOT)}: {path.stat().st_size} bytes, sha256 {got}\n"
+          f"{'identical to' if got == want else 'DIFFERS FROM'} the unpacked reference (by its recorded hash)")
+    return got == want
+
+
 def do_build(*flags, name="GOAL.EXE"):
-    main = exe.BUILD / "gen" / "goal.asm"
-    if not main.exists():
-        raise SystemExit("build/gen is missing: run `make analyze` (needs the private original). The Borland run-time "
-                         "library units are not committed; see inventory/progress.json, source_origin_bytes")
-    out = emit.nasm(main, exe.BUILD / name, *flags)
-    print(f"{out.relative_to(exe.ROOT)}: {out.stat().st_size} bytes, sha256 {exe.sha256(out.read_bytes())}")
+    exe.BUILD.mkdir(exist_ok=True)
+    out = emit.nasm(emit.SOURCE / "goal.asm", exe.BUILD / name, "-I", f"{library_folder()}/", *flags)
+    if not report(out) and not flags:
+        raise SystemExit("build: the result does not match")
     return out
+
+
+def do_mixed():
+    files = pascal.build()
+    matches = pascal.check(files)
+    for address, ok in matches:
+        print(f"{address}  {'matches' if ok else 'DIFFERS'}")
+    if exe.ORIGINAL.exists():
+        image = exe.load_original()[1].image
+        for f, (address, ok) in zip(files, matches):
+            code = curated.assemble(f)
+            at = next((i for i, x in enumerate(code) if x != image[f.start + i]), None)
+            if not ok and at is not None:
+                print(f"{address}: first difference at +{at:#x}, compiled {code[at:at + 6].hex(' ')}, "
+                      f"original {image[f.start + at:f.start + at + 6].hex(' ')}")
+    if not all(ok for _, ok in matches):
+        raise SystemExit("mixed: a compiled routine does not match the original")
+    folder = pascal.overlay(files)
+    out = emit.nasm(emit.SOURCE / "goal.asm", exe.BUILD / "MIXED.EXE", "-I", f"{folder}/", "-I", f"{library_folder()}/")
+    if not report(out):
+        raise SystemExit("mixed: the result does not match")
+    (progress.INVENTORY / "pascal.json").write_text(json.dumps([a for a, _ in matches], indent=1) + "\n")
 
 
 def do_verify():
@@ -87,7 +129,7 @@ def do_play(kind="rebuilt"):
     print("play: OK, all screens identical")
 
 
-COMMANDS = {"unpack": do_unpack, "analyze": do_analyze, "build": do_build, "verify": do_verify, "play": do_play,
+COMMANDS = {"unpack": do_unpack, "analyze": do_analyze, "build": do_build, "mixed": do_mixed, "verify": do_verify, "play": do_play,
             "progress": lambda: print((progress.INVENTORY / "progress.json").read_text(), end="")}
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:

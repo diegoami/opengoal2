@@ -11,23 +11,32 @@ implementations. This repository repeats none of that; it uses their findings as
 
 ## State
 
-`make build` reassembles all 726 discovered routines and produces an uncompressed `build/GOAL.EXE` whose load
-image and relocations are byte-identical to the original's, and which runs in DOSBox. **It is reassembled,
-not yet decompiled**: 752 of 185,216 image bytes come from hand-understood assembly, none from a high-level language. The rest is
-generated. The author's units (144,080 bytes, texts included) and the data segment (31,600) are committed that way in `src/units/`.
-The Borland run-time library (8,784 bytes) is not, so a clean checkout alone still cannot build the game. `make progress` prints the counts
+`make mixed` builds the complete game from this repository and the user's own copy of Turbo Pascal 5.5, **without the original
+executable**. The result is an uncompressed `GOAL.EXE`, byte-identical to the unpacked original, that runs in DOSBox.
+Of its 185,216 image bytes
+
+- 752 are compiled from recovered Pascal (`src/pascal/`: the main program, two whole units, the random generator, the country rating);
+- 144,080 are the author's units and 31,600 the data segment, still **generated assembly** (`src/units/`): reassembled, not yet decompiled;
+- 8,784 are Borland's run-time library, linked from the user's `TURBO.TPL` and never committed.
+
+`make progress` prints the counts
 ([inventory/progress.json](inventory/progress.json)).
 
 ## Use
 
-Needs Python 3.10+, NASM 2.16 and, for `make play`, `dosbox xvfb xdotool imagemagick`.
+Needs Python 3.10+, NASM 2.16 and DOSBox; `7zip mtools` for `make compiler`; `xvfb xdotool imagemagick` for `make play`.
 
     make bootstrap      # Python packages in .venv
-    make test           # public tests need no private file
+    make compiler ARCHIVE=tp55.7z   # Turbo Pascal 5.5 from your own copy (a free download from Borland)
+    make build          # build/GOAL.EXE from src/ and the compiler's library
+    make mixed          # the same with the recovered routines compiled from Pascal: build/MIXED.EXE
+    make test           # tests that need the compiler or the original are skipped without them
+
+With the original as well, to check and to extend the work:
+
     make fetch          # the owner's Drive copy into .cache/original (or put your own GOAL.EXE and GOAL.DAT there)
     make unpack         # image, relocations and entry state, checked against the original's own unpacking stub
     make analyze        # disassembly into src/units and build/gen (private)
-    make build          # build/GOAL.EXE from src/ and build/gen
     make verify         # against the original, by routine and as a whole
     make play           # original and rebuilt in DOSBox with the same keys, screens compared
     make play-shifted   # the same with every segment moved, to show that segment references are symbolic
@@ -39,7 +48,8 @@ Needs Python 3.10+, NASM 2.16 and, for `make play`, `dosbox xvfb xdotool imagema
 | Path | What |
 | --- | --- |
 | `src/units/` | the author's units and the data segment as generated assembly; rewritten by `make analyze`, never edited |
-| `src/asm/` | hand-understood sources; the first line of each names the range it replaces |
+| `src/pascal/` | recovered Pascal; `routines.tsv` lists the routines it stands for |
+| `src/asm/` | the same or further routines as hand-understood assembly; the first line of each names the range it replaces |
 | `src/include/` | macros, names and the MZ header |
 | `opengoal2/` | analysis and build tools |
 | `inventory/` | routines, names (reused, with their source) and measured progress |
