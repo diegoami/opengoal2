@@ -15,10 +15,10 @@ implementations. This repository repeats none of that; it uses their findings as
 executable**. The result is an uncompressed `GOAL.EXE`, byte-identical to the unpacked original, that runs in DOSBox.
 Of its 185,216 image bytes
 
-- 43,351 are compiled from recovered Pascal (`src/pascal/`), 173 of the game's 609 routines: the main program, the news screens and main
-  menu 000E, the utility unit 214B (screens, prompts, keys, files, printing, sound, random numbers), the help viewer 16D6, two small units and the
-  country rating, with their constants;
-- 102,492 are the units 1771 (the state of the game) and 0791 (the match), and 30,589 the rest of the data segment, still **generated
+- 84,697 are compiled from recovered Pascal (`src/pascal/`), 326 of the game's 609 routines: the main program, the news screens and main
+  menu 000E, the utility unit 214B (screens, prompts, keys, files, printing, sound, random numbers), the state of the game 1771 (countries, players,
+  tactics, fixtures, competitions, saved games), the help viewer 16D6 and two small units, with their constants;
+- 62,544 are the unit 0791 (the match), and 29,191 the rest of the data segment, still **generated
   assembly** (`src/units/`): reassembled, not yet decompiled;
 - 8,784 are Borland's run-time library, linked from the user's `TURBO.TPL` and never committed.
 

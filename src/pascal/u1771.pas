@@ -4,6 +4,129 @@ unit u1771;
 interface
 uses crt, dos, u214b, globals;
 
+const
+  game_changed: boolean = true;
+  squad_line: word = 1;
+const
+  in_match: boolean = false;
+  match_begun: boolean = false;
+  tactics_locked: byte = 0;
+const
+  transfer_name: array[0..1] of string[10] = ('Saving', 'Loading');
+  initial_letters: string[21] = 'ABCDEFGHIJKLMNOPRSTVW';
+  manager_count: word = 1;
+  count_column: array[1..6] of byte = (43, 45, 47, 49, 51, 53);
+  packed_0C56: array[0..27] of char = #129#7#1'P'#255#7'-'#0'"'#255#2' '#255#130'loading '#255#7'-'#0'#'#0;
+  saved_name: string[80] = 'SAVED';
+const
+  packed_0CC4: array[0..61] of char = #129#7#1'P'#255#3'Please enter name of saved game :'#255#2' '#0#10#255 +
+    #5'. '#0#2#255#2' '#0#3#255#3' '#254#0#26#0;
+  file_line: word = 1;
+  file_top: word = 1;
+  melody: array[1..24] of tone = ((octave: 1; pitch: 2; length: 2), (octave: 1; pitch: 0; length: 1),
+    (octave: 0; pitch: 11; length: 2), (octave: 0; pitch: 7; length: 1), (octave: 0; pitch: 11; length: 5),
+    (octave: 1; pitch: 2; length: 1), (octave: 1; pitch: 4; length: 1), (octave: 1; pitch: 2; length: 1),
+    (octave: 0; pitch: 11; length: 1), (octave: 0; pitch: 9; length: 2), (octave: 0; pitch: 2; length: 1),
+    (octave: 0; pitch: 6; length: 5), (octave: 0; pitch: 9; length: 1), (octave: 0; pitch: 11; length: 1),
+    (octave: 0; pitch: 9; length: 1), (octave: 0; pitch: 6; length: 1), (octave: 0; pitch: 9; length: 2),
+    (octave: 0; pitch: 4; length: 1), (octave: 0; pitch: 9; length: 4), (octave: 0; pitch: 4; length: 1),
+    (octave: 0; pitch: 6; length: 1), (octave: 0; pitch: 7; length: 2), (octave: 0; pitch: 1; length: 1),
+    (octave: 0; pitch: 2; length: 7));
+  line_of_position: array[0..13] of byte = (0, 1, 1, 4, 4, 2, 2, 2, 2, 5, 5, 5, 3, 3);
+  class_of_position: array[0..13] of byte = (0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 3, 3);
+  dashes: string[15] = '---------------';
+  dash_colour: array[boolean] of byte = (9, 7);
+  role_of_position: array[0..13] of byte = (0, 1, 1, 4, 4, 2, 2, 2, 2, 5, 5, 5, 3, 3);
+  strip_column: array[1..3] of byte = (29, 31, 33);
+const
+  tactic_line: word = 1;
+  tactic_row: array[0..1] of byte = (8, 9);
+  usable_colour: array[0..15] of boolean = (false, false, false, false, false, false, true, false, false, true,
+    true, true, true, false, true, true);
+  reached_row: array[0..1] of byte = (6, 4);
+  reached_column: array[1..4] of byte = (66, 70, 74, 78);
+  best_column: array[0..1] of byte = (42, 15);
+  best_row: array[0..2] of byte = (22, 21, 23);
+  run_shift: array[0..1] of byte = (0, 4);
+  run_column: array[0..2] of byte = (50, 42, 58);
+  cup_letter: array[0..1] of char = 'AE';
+  list_top: word = 1;
+  list_line: byte = 1;
+  difficulty: array[0..12] of string[10] = ('IMPOSSIBLE', 'VERY HARD', 'A STRUGGLE', 'HARD TASK', 'DIFFICULT',
+    'CHALLENGE', 'AVERAGE', 'POSSIBLE', 'QUITE EASY', 'EASY TASK', 'VERY EASY', 'SIMPLE', 'TOO EASY');
+  base_height: array[0..13] of byte = (71, 68, 71, 67, 67, 67, 68, 67, 67, 67, 65, 65, 71, 67);
+  extra_height: array[0..11] of byte = (2, 0, 4, 1, 5, 3, 2, 1, 3, 2, 1, 2);
+  foot_table: array[0..1, 0..13] of byte = ((1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1),
+    (0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0));
+  foot_row: array[0..2] of byte = (0, 1, 0);
+const
+  peak_base: array[0..1] of byte = (27, 30);
+  fitness_base: array[0..1] of byte = (16, 13);
+  fitness_cap: array[0..1] of byte = (32, 25);
+  stars: string[9] = '*********';
+  marking_name: array[0..1] of string[10] = ('zonal', 'man to man');
+  keeper_option_1: array[0..1] of string[15] = ('stay in box', 'leave box');
+  keeper_option_2: array[0..1] of string[15] = ('throw the ball', 'kick from hand');
+  position_letter: array[0..13] of char = 'GSCbBD'#128'mMFwW'#155'$';
+  mark_order: array[1..4, 0..13] of char = (#13#9#12#11#10#6#5#4#3#2#4#3#2#2, #13#13#13#8#7#9#6#8#7#5#2#2#3#4,
+    #13#12#9#13#13#7#8#11#10#4#5#5#4#3, #13#11#10#9#9#8#7#5#5#3#8#7#5#5);
+  foot_name: array[0..1] of string[5] = ('left', 'right');
+  own_tactic_line: word = 1;
+  sort_from: array[0..1] of byte = (1, 12);
+  sort_to: array[0..1] of byte = (11, 20);
+  table_kinds: number_set = [3..4, 7..203];
+  stage_name: array[0..1] of string[10] = ('QUALIFYING', 'FINALS');
+  stage_name_row: array[0..1] of byte = (4, 6);
+  draw_slots: array[1..4, 1..4] of byte = ((1, 2, 3, 4), (2, 3, 4, 1), (3, 4, 2, 1), (4, 1, 2, 3));
+  round_pairs: array[2..12, 1..12, 1..2] of byte = (((1, 4), (2, 3), (3, 1), (4, 2), (2, 1), (3, 4), (1, 2),
+    (4, 3), (1, 3), (2, 4), (4, 1), (3, 2)), ((2, 3), (3, 1), (4, 2), (2, 1), (3, 4), (1, 4), (1, 2), (4, 3),
+    (1, 3), (2, 4), (3, 2), (4, 1)), ((1, 2), (4, 3), (1, 3), (2, 4), (4, 1), (3, 2), (1, 4), (2, 3), (3, 1),
+    (4, 2), (2, 1), (3, 4)), ((1, 4), (2, 3), (3, 4), (1, 2), (3, 1), (4, 2), (3, 2), (2, 1), (4, 3), (1, 3),
+    (2, 4), (4, 1)), ((2, 1), (1, 4), (3, 1), (2, 3), (4, 2), (3, 4), (1, 2), (3, 2), (4, 3), (2, 4), (4, 1),
+    (1, 3)), ((1, 2), (4, 3), (3, 2), (1, 4), (2, 3), (3, 1), (4, 2), (2, 1), (1, 3), (2, 4), (4, 1), (3, 4)),
+    ((3, 4), (1, 2), (3, 1), (4, 2), (1, 4), (2, 3), (3, 2), (2, 1), (4, 3), (1, 3), (2, 4), (4, 1)), ((1, 4),
+    (3, 1), (2, 3), (4, 2), (2, 1), (3, 4), (1, 2), (2, 4), (4, 1), (3, 2), (4, 3), (1, 3)), ((4, 2), (2, 1),
+    (3, 4), (4, 3), (1, 4), (1, 2), (2, 3), (3, 1), (1, 3), (2, 4), (4, 1), (3, 2)), ((1, 2), (4, 3), (1, 3),
+    (2, 4), (4, 1), (3, 2), (1, 4), (2, 3), (3, 1), (4, 2), (2, 1), (3, 4)), ((3, 1), (4, 2), (3, 2), (2, 1),
+    (4, 3), (1, 4), (2, 3), (3, 4), (1, 2), (1, 3), (2, 4), (4, 1)));
+  friendly_group: array[1..8, 1..6] of byte = ((3, 0, 5, 0, 7, 0), (4, 0, 6, 0, 8, 0), (0, 2, 0, 8, 0, 6),
+    (0, 1, 0, 7, 0, 5), (8, 0, 0, 2, 3, 0), (7, 0, 0, 1, 4, 0), (0, 5, 3, 0, 0, 2), (0, 6, 4, 0, 0, 1));
+  single_round: array[1..6, 1..2] of byte = ((1, 2), (3, 4), (1, 3), (2, 4), (1, 4), (2, 3));
+  finals_slots: array[1..4, 0..3] of byte = ((4, 2, 3, 2), (3, 1, 4, 1), (4, 1, 4, 2), (3, 2, 3, 1));
+  finals_order: array[1..8, 1..4] of byte = ((2, 4, 8, 6), (4, 10, 8, 2), (6, 10, 14, 12), (12, 20, 16, 18),
+    (18, 20, 22, 14), (16, 22, 30, 24), (26, 24, 32, 28), (32, 28, 30, 26));
+  order_start: array[1..4] of byte = (1, 33, 65, 97);
+  final_places: array[1..4] of byte = (255, 254, 253, 252);
+  finals_groups: array[0..1] of byte = (2, 8);
+  group_rounds: array[0..1] of byte = (12, 6);
+  friendly_rounds: array[0..1] of byte = (5, 7);
+  score_colour: array[0..1] of byte = (13, 15);
+  kind_colour: array[0..1] of byte = (7, 5);
+  reborn_age: array[0..1] of byte = (25, 28);
+  retirement_age: array[0..1] of byte = (30, 33);
+  table_continents: array[0..1] of byte = (4, 1);
+  table_groups: array[0..1] of byte = (8, 2);
+  view_column: array[1..3] of byte = (40, 55, 66);
+  view_width: array[1..3] of byte = (12, 8, 14);
+  continent_column: array[1..4] of byte = (4, 4, 15, 17);
+  continent_row: array[1..4] of byte = (19, 22, 19, 22);
+  continent_width: array[1..4] of byte = (8, 10, 8, 6);
+  playoff_row: array[1..8] of byte = (8, 9, 11, 12, 14, 15, 17, 18);
+  playoff_score_row: array[1..4] of byte = (9, 12, 13, 16);
+  playoff_winner_row: array[1..4] of byte = (10, 11, 14, 15);
+  finals_group_count: array[0..1] of byte = (2, 8);
+  finals_row: array[1..10] of byte = (9, 11, 13, 15, 17, 19, 8, 14, 16, 11);
+  finals_column: array[0..1] of byte = (6, 27);
+  finals_score_row: array[7..10] of byte = (9, 14, 17, 12);
+  finals_score_column: array[0..1] of byte = (26, 46);
+  knockout_row: array[1..16] of byte = (7, 9, 11, 13, 15, 17, 19, 21, 8, 12, 16, 20, 10, 18, 19, 14);
+  knockout_column: array[1..16] of byte = (4, 4, 4, 4, 4, 4, 4, 4, 24, 24, 24, 24, 44, 44, 64, 64);
+  knockout_score_row: array[1..16] of byte = (7, 10, 11, 14, 15, 18, 19, 22, 8, 13, 16, 21, 11, 18, 21, 16);
+  knockout_score_column: array[1..16] of byte = (23, 23, 23, 23, 23, 23, 23, 23, 43, 43, 43, 43, 63, 63, 78, 78);
+  player_age: array[0..1] of byte = (28, 31);
+  pool_age: array[0..1] of byte = (17, 20);
+  first_stage: array[0..1] of byte = (2, 5);
+
 function draw_initial: char;
 procedure load_game_data;
 function open_saved_game_file(loading: byte): boolean;
@@ -141,7 +264,7 @@ begin
   close_file;
 end;
 
-{ 027B }
+{ 027B. One list of blocks serves saving and loading; it is the whole format of a saved game }
 function save_or_load_game(p4: shortint): boolean;
 var
   v2: boolean;
@@ -266,7 +389,7 @@ end;
 { 07B4 }
 procedure play_title_tune;
 
-  { 06F3 }
+  { 06F3. The melody, played again and again a semitone higher, with a run of notes between }
   procedure play_melody;
   var
     note: word;
@@ -298,7 +421,7 @@ begin
   speaker_off;
 end;
 
-{ 080C }
+{ 080C. Also starts the title tune; without a saved game the starting data are read }
 function ask_load_saved_game: boolean;
 var
   load: boolean;
@@ -344,7 +467,7 @@ begin
   format_manager_name := manager_initials^[manager_index] + ' ' + manager_names^[manager_index];
 end;
 
-{ 09A0 }
+{ 09A0. An initial, a space if wanted, and the name }
 procedure edit_manager_name(manager_index: word; row: word; column: word);
 var
   text: string[15];
@@ -391,7 +514,8 @@ begin
   is_managed := countries^[country_index].manager > 128;
 end;
 
-{ 0BC4 }
+{ 0BC4. Line strengths: keeper, defence, midfield, attack. A position between two lines counts half for each.
+  Tactics 1, 5 and 6 move strength between defence and attack; a player's own tactics (bits 5..8) go before the team's. }
 procedure compute_team_line_strengths(country_index: word; side: shortint; at_home: byte);
 var
   i: word;
@@ -452,7 +576,7 @@ begin
       country_colour := continent_colour[group];
 end;
 
-{ 0E6C }
+{ 0E6C. Such as 4-4-2: the fit players by class of position }
 function formation_label(country_index: word): string10;
 var
   count: array[0..3] of byte;
@@ -508,7 +632,7 @@ begin
   end;
 end;
 
-{ 10E7 }
+{ 10E7. 1..128, from the places in the world and on the continent }
 function country_rating(country_index: word): integer;
 begin
   with countries^[country_index] do
@@ -554,7 +678,7 @@ begin
   end;
 end;
 
-{ 1289 }
+{ 1289. As 11E1, from what the players did in the match }
 procedure draw_team_performance_bars(side: shortint);
 var
   slot: word;
@@ -710,7 +834,7 @@ begin
   end;
 end;
 
-{ 1A7D }
+{ 1A7D. The next colour that can be seen and is not yet one of the other two }
 procedure next_strip_colour(country_index: word; part: word);
 begin
   key := #177;
@@ -725,7 +849,7 @@ begin
   until strip[country_index, 2] <> strip[country_index, 3];
 end;
 
-{ 1B2E }
+{ 1B2E. Puts a player in the list of ten if the number is enough }
 procedure count_honours(player_index: word; manager_index: word; goals_book: byte);
 var
   i: word;
@@ -758,7 +882,7 @@ begin
   end;
 end;
 
-{ 1D5C }
+{ 1D5C. The present squad is entered in the list for the screen only; the list is restored afterwards }
 procedure country_record_screen(country_index: word);
 var
   seasons: word;
@@ -771,7 +895,7 @@ var
   side: shortint;
   saved: array[1..140] of byte;
 
-  { 1C85 }
+  { 1C85. Such as 1993/94; the competitions of one year cycle take two years }
   function season_years: string10;
   var
     short_year: string[10];
@@ -890,7 +1014,8 @@ begin
   end;
 end;
 
-{ 26B9 }
+{ 26B9. Purposes: 1 look and arrange, 2 choose a team to manage, 3 records, 4 choose an opponent for a friendly.
+  Parts of the author's editor remain behind constant conditions. }
 procedure country_list_screen(purpose: word);
 var
   swapping: byte;
@@ -1137,7 +1262,7 @@ begin
     player_height := base_height[club_position] + extra_height[player_index mod 12];
 end;
 
-{ 2FFB }
+{ 2FFB. Fixed traits are not stored: they follow from the number of the player and other traits }
 function player_hardness(player_index: word): byte;
 begin
   with players^[player_index] do
@@ -1186,7 +1311,7 @@ begin
   end;
 end;
 
-{ 3216 }
+{ 3216. Injured, suspended, sent off or substituted }
 function player_unavailable(player_index: word): boolean;
 begin
   with players^[player_index] do
@@ -1200,7 +1325,7 @@ begin
     peak_age := peak_base[shortint(club_position = 0)] + random_1_to_n(3) - random_1_to_n(3);
 end;
 
-{ 32EB }
+{ 32EB. Full ability in the four years from the peak age; a sixteenth less for each year after, and for two years before }
 procedure compute_ability(player_index: word);
 var
   sixteenths: word;
@@ -1230,7 +1355,7 @@ begin
   end;
 end;
 
-{ 3431 }
+{ 3431. The tactics a new player starts with, by position and character }
 procedure set_player_tactics(player_index: word);
 begin
   with players^[player_index] do
@@ -1339,7 +1464,7 @@ begin
     end;
 end;
 
-{ 3827 }
+{ 3827. Stars for the performance; numbers over 5000 carry 10000 that is taken off first }
 procedure performance_text(player_index: word; row: word; column: word);
 var
   count: word;
@@ -1381,7 +1506,7 @@ begin
   end;
 end;
 
-{ 3947 }
+{ 3947. Twelve skills, from ability and the curve of the character }
 procedure draw_skill_bars(player_index: word; row: word; column: word);
 var
   skill: word;
@@ -1434,7 +1559,7 @@ begin
   end;
 end;
 
-{ 3BD3 }
+{ 3BD3. For a goalkeeper the names of two tactics are exchanged while the panel is drawn }
 procedure draw_tactics_panel(player_index: word);
 var
   tactic: word;
@@ -1511,7 +1636,7 @@ begin
   end;
 end;
 
-{ 3EF8 }
+{ 3EF8. Whom each player marks: chosen by hand (status bit 7), or worked out if the team marks man to man }
 procedure set_marking_words;
 var
   i: word;
@@ -1522,7 +1647,7 @@ var
   marker: array[1..11] of byte;
   own_text: string[10] absolute own;            { the first slot, the keeper, is the length }
 
-  { 3E2F }
+  { 3E2F. Gives each defender the last opponent whose position suits; the strings are searched for the position }
   procedure pick_mark_target(lowest: word; highest: word);
   var
     opponent: word;
@@ -1533,7 +1658,7 @@ var
       for opponent := 11 downto 2 do
         if (theirs[opponent] >= lowest) and (theirs[opponent] <= highest) then
         begin
-          slot := pos(mark_table[choice, theirs[opponent]], own_text) + 1;
+          slot := pos(mark_order[choice, theirs[opponent]], own_text) + 1;
           if slot > 1 then
           begin
             own[slot] := 0;
@@ -1804,7 +1929,7 @@ begin
     end;
 end;
 
-{ 4CF7 }
+{ 4CF7. Looks at the reserve numbers first, then at all }
 function find_free_player: word;
 var
   start: word;
@@ -1878,7 +2003,7 @@ begin
   end;
 end;
 
-{ 50F1 }
+{ 50F1. The last line stands for a check that was switched off }
 procedure view_squad_screen(country_index: word; purpose: word);
 var
   done: boolean;
@@ -1925,7 +2050,7 @@ begin
     until true or first_team_legal;
 end;
 
-{ 52CC }
+{ 52CC. First team and bench separately; unavailable players of managed teams go last }
 procedure sort_squad_by_position(country_index: word);
 var
   saved: array[1..20] of byte;
@@ -2082,7 +2207,7 @@ begin
   continent_order_offset := (continent - 1) * 32;
 end;
 
-{ 56FF }
+{ 56FF. For the World Cup by world rank within each continent, else by continental rank }
 procedure build_draw_order;
 var
   i: word;
@@ -2231,7 +2356,7 @@ procedure add_fixture(home: word; away: word; match_kind: word; group_number: wo
 var
   unused_2: array[1..2] of byte;
 
-  { 5D02 }
+  { 5D02. A country keeps its last 36 fixtures; the best match of the season is noted too }
   procedure append_country_fixture(country_index: word);
   begin
     with countries^[country_index] do
@@ -2259,7 +2384,7 @@ begin
   end;
 end;
 
-{ 5E3A }
+{ 5E3A. The host plays at home }
 procedure add_fixture_with_bonus(home: word; away: word; match_kind: word; group_number: word; host_country: word);
 begin
   if away = host_country then
@@ -2283,7 +2408,8 @@ begin
       group_of[i] := value;
 end;
 
-{ 63A4 }
+{ 63A4. After a competition: points for places and for groups, then all countries are sorted again.
+  The points are used up; next time every country starts with those of its continent. }
 procedure recompute_country_ranks;
 var
   i: word;
@@ -2435,7 +2561,7 @@ begin
   end;
 end;
 
-{ 6617 }
+{ 6617. 254 in the first score: to be played, and watched if wanted }
 procedure mark_group_fixtures_managed(finals: shortint);
 var
   i: word;
@@ -2455,7 +2581,7 @@ begin
       end;
 end;
 
-{ 6730 }
+{ 6730. The draw: neighbours in the order are exchanged at random within eights }
 procedure stage_qualifying;
 var
   continent: word;
@@ -2622,7 +2748,7 @@ begin
     end;
 end;
 
-{ 7090 }
+{ 7090. Two matches each between the group winners of continents 3 and 4; the sum is kept as a fixture from $961 on }
 procedure stage_playoffs;
 var
   continent: word;
@@ -2713,7 +2839,7 @@ begin
   end;
 end;
 
-{ 74BE }
+{ 74BE. The last sixteen, quarter-finals, semi-finals, final and third place, as the stage counts down }
 procedure stage_world_cup_knockout;
 var
   i: word;
@@ -2979,7 +3105,7 @@ begin
     retirement_test := (retirement_age[shortint(club_position = 0)] < age) and (caps = 0) or (age > peak_age + 5);
 end;
 
-{ 7FDF }
+{ 7FDF. Retired players of managed teams are replaced elsewhere, with a report }
 procedure age_country_squad(country_index: word);
 var
   i: word;
@@ -3010,7 +3136,7 @@ begin
   end;
 end;
 
-{ 80DA }
+{ 80DA. Called when stages 2, 3, 5 and 7 begin; a year cycle passes at 2 and 5 }
 procedure yearly_ageing;
 var
   i: word;
@@ -3055,7 +3181,7 @@ begin
   end;
 end;
 
-{ 82BD }
+{ 82BD. Two points for a win; then goal difference, then goals }
 procedure sort_group_table(var table: group_table_record);
 var
   i: word;
@@ -3107,7 +3233,8 @@ begin
   end;
 end;
 
-{ 85F7 }
+{ 85F7. On equal sums away goals decide. Equal away goals already satisfy the >= for team 1,
+  so the rule of the odd country number never has an effect }
 procedure decide_playoff_aggregates;
 var
   i: word;
@@ -3495,7 +3622,7 @@ begin
   end;
 end;
 
-{ 97CC }
+{ 97CC. The country number is the seed for its squad }
 procedure make_squad(country_index: word);
 var
   slot: word;
@@ -3511,7 +3638,7 @@ begin
   end;
 end;
 
-{ 98C4 }
+{ 98C4. Eighty players: four for each position, then a younger one for each of the squad, then four more }
 procedure make_managed_pool;
 var
   i: word;
@@ -3554,7 +3681,7 @@ begin
   end;
 end;
 
-{ 9A40 }
+{ 9A40. Ranks are not stored in GOAL.DAT; they are the places in the two orders }
 procedure load_countries;
 var
   slot: word;

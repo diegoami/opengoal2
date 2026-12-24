@@ -33,15 +33,15 @@
   },
   "source_origin_bytes": {
     "committed_pascal_code_byte_matching": 82288,
-    "committed_pascal_constants_byte_matching": 1011,
+    "committed_pascal_constants_byte_matching": 2409,
     "committed_hand_understood_assembly_only": 0,
     "committed_generated_assembly": 62544,
-    "committed_generated_data_segment": 30589,
+    "committed_generated_data_segment": 29191,
     "run_time_library_from_the_users_compiler": 8784
   },
   "opaque_bytes": {
     "note": "bytes emitted as byte or word directives, contents not understood; no incbin is used",
-    "initialised_data_segment": 30589,
+    "initialised_data_segment": 29191,
     "unknown_in_code_segments": 2431,
     "instructions_as_bytes": 0
   },

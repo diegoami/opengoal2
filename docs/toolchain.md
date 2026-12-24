@@ -94,6 +94,9 @@ What the matched routines showed about this compiler and this author:
 | `cmp byte ptr s,0` | `s = ''` (or `length(s) = 0`) |
 | An odd address after a byte, an even one after a gap | variables of one `var` or `const` block are packed ({$A-}); each block starts even |
 | A block of constants missing from the link | nothing refers to any constant of that block |
+| `jbe +; jmp END` twice in a row | two statements `if … then exit`; one condition with `or` would jump directly to the end once |
+| `cwd` and `sbb` in a sum of a word and a sign-extended byte | `word - shortint(…)` is computed as `longint`; with an `integer` variable it stays 16-bit |
+| a field of an outer record inside two `with` | the inner record has no field of that name, so the author's two names differ |
 
 ## What counts as what
 
