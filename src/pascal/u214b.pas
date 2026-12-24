@@ -24,8 +24,7 @@ const
   alert_attr: byte = 2;
 const
   { the extended codes read_key returns for Home, Up, PgUp, Left, Right, End, Down, PgDn }
-  cursor_keys: key_set = [#171..#178];
-const
+  cursor_keys: key_set = [#171..#178];      { not used; it stayed because the next one is }
   yes_no_keys: key_set = [#27, 'N', 'Y', 'n', 'y'];
 const
   tempo: word = 50;                 { milliseconds per unit of note length }

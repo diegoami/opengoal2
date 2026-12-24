@@ -2,5 +2,10 @@
   "unpacked_reference_exe": {
     "sha256": "6fd8c5ef995358ff8e5e47d60de61dccd7bdf8e73f2f584018fcfe4c8c713188",
     "size": 193408
+  },
+  "load_image": {
+    "sha256": "9059cad0bedc3bad4c2cfe975ef17c971adcb464ba5fe7a230389abd6301101a",
+    "size": 185216,
+    "relocations_sha256": "d97e70a46be7b92154c3e52d9d5349b2617f4c50f91098bf26469e9fb735b0e4"
   }
 }

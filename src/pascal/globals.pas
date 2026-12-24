@@ -1,5 +1,8 @@
-{ Types and global data shared by the units. The original declares the data in units not yet recovered; until then only names,
-  types and sizes matter here: the build takes the addresses from src/include/names.inc, or from a name packed_XXXX itself. }
+{ The types and the global data shared by the units: the screens, texts and tables, and the state of the game.
+  A packed screen is named for its place in the data segment; its format is explained in u214b.
+
+  The order of the declarations is that of the original, and each const or var starts a block of its own at an even
+  address: the compiled data depend on both. }
 unit globals;
 interface
 uses u214b;
@@ -116,6 +119,7 @@ type
   stats_table = array[0..1, 0..9] of byte;
   scorer_table = array[0..1, 1..11] of goal_record;
   marking_table = array[0..1, 1..20] of word;
+  morale_table = array[0..1, 1..20] of byte;
   honour_table = array[1..6, 1..10] of honour_record;
   honour_table_ptr = ^honour_table;
   manager_names_array = array[0..134] of string[12];
@@ -123,9 +127,6 @@ type
   order_array = array[0..128] of byte;
   scorer_array = array[1..5, 1..6] of scorer_record;
 const
-{$IFDEF PAD}
-  pad: string[201] = '';    { moves all data: the build tool finds data references by comparing two compilations }
-{$ENDIF}
   { 6 x 37 cells from row 1, column 17 }
   packed_1190: array[0..159] of char = #17#0#6'%'#255#12#179' '#0#4#179#255#7':'#0#22#255#11'1994'#255#7':'#0#2 +
     #255#12#179' '#0#4#179' '#0#7#179' '#0#3#179' '#0#15#179' '#0#4#179#218#196#196#191#218#196#196' '#179' ' +
@@ -1055,60 +1056,28 @@ const
 const
   step: array[0..1] of shortint = (-1, 1);
 var
-  manager_loop: word;
   country_names: ^names_array;
   player_names: ^player_names_array;
   initials: ^initials_array;
   manager_names: ^manager_names_array;
   manager_initials: ^manager_initials_array;
+  start_tactics: array[0..128] of byte;
+  world_order: array[0..128] of byte;
+  continent_order: array[0..128] of byte;        { four continents of 32 }
+  draw_order: array[0..128] of byte;
+  strip: array[0..128, 1..3] of byte;            { colours }
+  start_position: array[0..128, 1..20] of byte;
   countries: ^country_array;
   players: ^player_array;
   team_table: ^team_array;
   game_state: ^state_record;
-  pool: ^pool_array;                           { 80 more players for each manager }
+  pool: ^pool_array;                             { 80 more players for each manager }
   fixtures: ^fixture_array;
   country_fixtures: ^country_fixture_array;
-  group_tables: ^group_array;                  { World Cup or not, finals or not, continent, group }
-  honours: honour_table_ptr;                      { by manager: the players with the most caps, and the most goals }
+  group_tables: ^group_array;                    { World Cup or not, finals or not, continent, group }
+  honours: honour_table_ptr;                     { by manager: the players with the most caps, and the most goals }
   records: honour_table_ptr;
-  scorers: ^scorer_array;                      { by continent, 5 for the World Cup }
+  scorers: ^scorer_array;                        { by continent, 5 for the World Cup }
   set_union_A943: number_set;
-  managers_fixture: word;
-  match_stats: stats_table;
-  gap_9: array[1..32] of byte;
-  match_scorers: scorer_table;
-  order: ^order_array;                         { the ranking shown or sorted: world_order or continent_order }
-  gap_7: array[1..64] of byte;
-  playing: country_pair;               { the countries of the match }
-  substitutes: side_bytes;            { left in the match }
-  gap_8: array[1..64] of byte;
-  marking: marking_table;         { by side and squad place: the opponent to mark, a player number }
-  gap_4: array[1..64] of byte;
-  start_tactics: array[0..128] of byte;
-  world_order: array[0..128] of byte;
-  continent_order: array[0..128] of byte;      { four continents of 32 }
-  draw_order: array[0..128] of byte;
-  gap_5: array[1..32] of byte;
-  strip: array[0..128, 1..3] of byte;          { colours }
-  gap_6: array[1..32] of byte;
-  start_position: array[0..128, 1..20] of byte;
-  gap_9B45: array[1..16] of byte;
-  line_strength: array[0..3, 0..1] of integer;
-  gap_9B55: array[1..16] of byte;
-  lineup_changed: byte;
-  gap_9B5A: array[1..16] of byte;
-  mean_morale: word;
-  gap_9B5C: array[1..16] of byte;
-  mean_fitness: word;
-  gap_9B5E: array[1..16] of byte;
-  mean_hardness: word;
-  gap_9B60: array[1..16] of byte;
-  mean_energy: word;
-  gap_9B62: array[1..16] of byte;
-  mean_age: word;
-  gap_9B64: array[1..16] of byte;
-  mean_caps: word;
-  gap_9B66: array[1..16] of byte;
-  chosen_country: word;
 implementation
 end.

@@ -33,21 +33,16 @@
   },
   "source_origin_bytes": {
     "committed_pascal_code_byte_matching": 144832,
-    "committed_pascal_constants_byte_matching": 31529,
+    "committed_pascal_constants_byte_matching": 31530,
     "committed_hand_understood_assembly_only": 0,
     "committed_generated_assembly": 0,
-    "committed_generated_data_segment": 71,
-    "run_time_library_from_the_users_compiler": 8784
+    "run_time_library_code_from_the_users_compiler": 8784,
+    "run_time_library_data_from_the_users_compiler": 70
   },
-  "opaque_bytes": {
-    "note": "bytes emitted as byte or word directives, contents not understood; no incbin is used",
-    "initialised_data_segment": 71,
-    "unknown_in_code_segments": 2431,
+  "disassembly": {
+    "note": "of the separate assembly build (`make build`), not of the Pascal source",
+    "unknown_bytes_in_code_segments": 2431,
     "instructions_as_bytes": 0
   },
-  "not_recovered_mz_fields": [
-    "min_alloc",
-    "max_alloc",
-    "original relocation order and header padding"
-  ]
+  "header": "from the compiler; the heap limit is inferred, the original's relocation order is not known"
 }
