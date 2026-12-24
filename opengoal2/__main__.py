@@ -7,12 +7,14 @@
   verify    compare both programs and every routine with the original                           (private input)
   progress  print the inventory
   lift SSSS [OOOO ...]   draft Pascal for a unit from src/units (lift.py)
+  scenarios [match] [season] [champions] [save]   play both programs in step, compare memory     (private input)
   play      run the original and the rebuilt program in DOSBox and compare the screens           (private input)
 """
+from concurrent.futures import ThreadPoolExecutor
 import json
 import sys
 
-from . import curated, dis, emit, emu, exe, library, pascal, play, progress
+from . import curated, dis, emit, emu, exe, library, pascal, play, progress, scenarios
 
 
 def do_unpack():
@@ -142,7 +144,25 @@ def do_play(kind="rebuilt"):
     print("play: OK, all screens identical")
 
 
-COMMANDS = {"unpack": do_unpack, "analyze": do_analyze, "build": do_build, "compile": do_compile, "verify": do_verify, "play": do_play,
+def do_scenarios(*names):
+    if not (exe.BUILD / "COMPILED.EXE").exists():
+        raise SystemExit("build/COMPILED.EXE is missing: run `make compile`")
+    chosen = names or tuple(scenarios.SCENARIOS)
+    failed = []
+    with ThreadPoolExecutor(len(chosen)) as pool:
+        jobs = {n: pool.submit(scenarios.SCENARIOS[n], 100 + 2 * i) for i, n in enumerate(chosen)}
+        for name, job in jobs.items():
+            try:
+                print(job.result(), flush=True)
+            except (Exception, SystemExit) as e:
+                failed.append(name)
+                print(f"{name}: {e}", flush=True)
+    if failed:
+        raise SystemExit(f"scenarios: FAILED: {', '.join(failed)}")
+    print("scenarios: OK")
+
+
+COMMANDS = {"scenarios": do_scenarios, "unpack": do_unpack, "analyze": do_analyze, "build": do_build, "compile": do_compile, "verify": do_verify, "play": do_play,
             "progress": lambda: print((progress.INVENTORY / "progress.json").read_text(), end="")}
 if __name__ == "__main__":
     if sys.argv[1:2] == ["lift"]:
