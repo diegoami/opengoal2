@@ -36,9 +36,9 @@
   "source_origin_bytes": {
     "committed_hand_understood_assembly": 752,
     "committed_generated_assembly": 144080,
+    "committed_generated_data_segment": 31600,
     "committed_high_level": 0,
-    "private_generated_run_time_library": 8784,
-    "private_generated_data_segment": 31600
+    "private_generated_run_time_library": 8784
   },
   "opaque_bytes": {
     "note": "bytes emitted as byte or word directives, contents not understood; no incbin is used",

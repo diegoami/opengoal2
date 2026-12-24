@@ -78,9 +78,9 @@ def write_progress(a: Analysis, listing: list[emit.Item], rows: list[dict]) -> d
         "source_origin_bytes": {
             "committed_hand_understood_assembly": committed,
             "committed_generated_assembly": published - committed,
+            "committed_generated_data_segment": size["data"],
             "committed_high_level": 0,
             "private_generated_run_time_library": sum(a.segment_end(s) - s * 16 for s in emit.RUNTIME),
-            "private_generated_data_segment": size["data"],
         },
         "opaque_bytes": {
             "note": "bytes emitted as byte or word directives, contents not understood; no incbin is used",

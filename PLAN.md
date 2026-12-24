@@ -58,10 +58,9 @@ byte-identical to the unpacked reference ([docs/toolchain.md](docs/toolchain.md)
 - Held-out scenarios (a watched match, a season, save and resume) agree with the original in state and random draws.
 - Tracked files are audited for private material. Release notes and a tag are proposed; the owner tags.
 
-## Decisions waiting for the owner
-1. A Turbo Pascal 5.5 copy where a session can reach it (the private Drive folder). R3 cannot start without it.
-2. Whether the data segment (2581: team names, tables, screens; 31,600 bytes) may be published too. It is not part of the decision below.
+## Decision waiting for the owner
+A Turbo Pascal 5.5 copy where a session can reach it (the private Drive folder). R3 cannot start without it.
 
 ## Decided
 - 2026-12-24, the owner: recovered code of whole game units, with the original texts in them, may be published in this public
-  repository. The Borland run-time library units (235C, 2382, 23E4) are never committed.
+  repository, and so may the data segment (2581: team names, tables, screens). The Borland run-time library units (235C, 2382, 23E4) are never committed.

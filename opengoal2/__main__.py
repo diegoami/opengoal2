@@ -42,8 +42,8 @@ def do_analyze():
 def do_build(*flags, name="GOAL.EXE"):
     main = exe.BUILD / "gen" / "goal.asm"
     if not main.exists():
-        raise SystemExit("build/gen is missing: run `make analyze` (needs the private original). The run-time library and "
-                         "the data segment are not committed; see inventory/progress.json, source_origin_bytes")
+        raise SystemExit("build/gen is missing: run `make analyze` (needs the private original). The Borland run-time "
+                         "library units are not committed; see inventory/progress.json, source_origin_bytes")
     out = emit.nasm(main, exe.BUILD / name, *flags)
     print(f"{out.relative_to(exe.ROOT)}: {out.stat().st_size} bytes, sha256 {exe.sha256(out.read_bytes())}")
     return out

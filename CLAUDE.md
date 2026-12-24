@@ -15,7 +15,7 @@ goal2-archaeology and goal2 have other purposes: do not duplicate or modify them
    wrapper is not a reconstruction. Never add an `incbin` or a percentage with an uncertain denominator. Unknown stays unknown.
 5. **Private stays private.** Never commit the original, images, dumps, saves, `build/gen`, compiler files, run-time library
    code or credentials. Drive is read-only (`make fetch`, `rclone copyto`). The author's
-   units and their texts may be published (owner, 2026-12-24); the data segment may not until the owner says so (PLAN.md).
+   units, their texts and the data segment may be published (owner, 2026-12-24).
 6. Public tests must pass without private files.
 7. One branch and pull request per piece of work. The owner merges and tags.
 

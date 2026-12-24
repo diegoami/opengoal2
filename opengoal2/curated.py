@@ -50,11 +50,12 @@ def units(record: dict) -> list[emit.Curated]:
 
 
 def record_units(a) -> dict:
-    """Hashes of the author's units as they stand in the original image, padding included."""
+    """Hashes of the author's units and the data segment as they stand in the original image, padding included."""
     out = {}
-    for seg in a.code_segments:
+    for seg in a.code_segments + [a.data_segment]:
         if seg not in emit.RUNTIME:
-            start, end = seg * 16, a.segment_end(seg)
+            start = seg * 16
+            end = len(a.program.image) if seg == a.data_segment else a.segment_end(seg)
             out[f"seg_{seg:04X}.asm"] = {"start": start, "size": end - start,
                                          "sha256": sha256(a.program.image[start:end])}
     UNIT_RECORD.write_text(json.dumps(out, indent=2) + "\n")

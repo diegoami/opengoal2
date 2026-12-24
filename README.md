@@ -14,8 +14,8 @@ implementations. This repository repeats none of that; it uses their findings as
 `make build` reassembles all 726 discovered routines and produces an uncompressed `build/GOAL.EXE` whose load
 image and relocations are byte-identical to the original's, and which runs in DOSBox. **It is reassembled,
 not yet decompiled**: 752 of 185,216 image bytes come from hand-understood assembly, none from a high-level language. The rest is
-generated. The author's units, texts included, are committed that way in `src/units/` (144,080 bytes). The Borland run-time library
-(8,784) and the data segment (31,600) are not, so a clean checkout alone cannot build the game. `make progress` prints the counts
+generated. The author's units (144,080 bytes, texts included) and the data segment (31,600) are committed that way in `src/units/`.
+The Borland run-time library (8,784 bytes) is not, so a clean checkout alone still cannot build the game. `make progress` prints the counts
 ([inventory/progress.json](inventory/progress.json)).
 
 ## Use
@@ -38,7 +38,7 @@ Needs Python 3.10+, NASM 2.16 and, for `make play`, `dosbox xvfb xdotool imagema
 
 | Path | What |
 | --- | --- |
-| `src/units/` | the author's units as generated assembly; rewritten by `make analyze`, never edited |
+| `src/units/` | the author's units and the data segment as generated assembly; rewritten by `make analyze`, never edited |
 | `src/asm/` | hand-understood sources; the first line of each names the range it replaces |
 | `src/include/` | macros, names and the MZ header |
 | `opengoal2/` | analysis and build tools |

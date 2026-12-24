@@ -38,5 +38,10 @@
     "start": 136368,
     "size": 8464,
     "sha256": "8f20136c0d07dcfabd5eeb6b95af84b578b6d14893d33b137882f5c76512d687"
+  },
+  "seg_2581.asm": {
+    "start": 153616,
+    "size": 31600,
+    "sha256": "049efefc6274a87f2e3484b571898fb7ec104aedf8c59e319b8e159b059797f5"
   }
 }

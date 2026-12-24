@@ -126,12 +126,12 @@ class CommittedSources(unittest.TestCase):
             with self.subTest(unit.path.name):
                 self.assertEqual(exe.sha256(curated.assemble(unit)), record[unit.path.name]["sha256"])
 
-    def test_library_and_data_are_not_published(self):
-        private = {f"seg_{s:04X}.asm" for s in (*emit.RUNTIME, 0x2581)}
+    def test_library_is_not_published(self):
+        private = {f"seg_{s:04X}.asm" for s in emit.RUNTIME}
         tracked = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True).stdout.split()
         self.assertEqual({Path(n).name for n in tracked} & private, set())
         for path in curated.UNITS.glob("*.asm"):
-            self.assertNotRegex(path.read_text(), r"(?m)^\w_(235C|2382|23E4|2581)_\w+:", path.name)
+            self.assertNotRegex(path.read_text(), r"(?m)^\w_(235C|2382|23E4)_\w+:", path.name)
 
     def test_no_byte_directives(self):
         for c in emit.curated_sources():
