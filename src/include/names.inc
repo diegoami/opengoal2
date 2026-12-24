@@ -111,7 +111,7 @@ marking                equ 0x9A40
 managers_fixture       equ 0x9B43
 match_stats            equ 0x7B7E
 match_scorers          equ 0x7BD4
-pool_base              equ 0x6D18
+pool_base              equ 0x6D1A
 class_first_fixture    equ 0x6936
 continent_colour       equ 0x6906
 continent_adjective    equ 0x690A
@@ -139,14 +139,14 @@ name_colour            equ 0x699A
 position_glyph         equ 0x69A8
 status_label           equ 0x7884
 skill_label            equ 0x7894
-morale_label           equ 0x78A3
+morale_label           equ 0x78A4
 hardness_label         equ 0x78C4
 fitness_label          equ 0x78D5
 energy_label           equ 0x78F6
 leadership_label       equ 0x7917
-skill_curve            equ 0x6DD9
+skill_curve            equ 0x6DCE
 skill_order            equ 0x6D26
-descriptor             equ 0x6EB4
+descriptor             equ 0x6EC4
 step                   equ 0x7920
 line_strength          equ 0x9B45
 lineup_changed         equ 0x9B55
@@ -448,6 +448,8 @@ facing_slot            equ 0x0A92
 lines_of_side          equ 0x80F2
 match_state            equ 0x7C3E
 defenders_text         equ 0x08CE
+formation_tactics      equ 0x6BC8
+formation              equ 0x6BE2
 ; Fields of the 191-byte country record
 COUNTRY_SIZE           equ 0xBF
 COUNTRY_GROUP_RANK     equ 0x2A   ; 1..32 inside its group of 32

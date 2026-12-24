@@ -2,9 +2,9 @@
 
   unpack    validate the image, relocations and entry state against the packed file's own stub   (private input)
   analyze   disassemble, prove encodings, write src, build/gen, inventory                        (private input)
-  build     assemble src and the run-time library into build/GOAL.EXE; does not open the original
-  mixed     the same with recovered routines from compiled Pascal, as build/MIXED.EXE    (Turbo Pascal 5.5)
-  verify    compare build/GOAL.EXE and every routine with the original                           (private input)
+  compile   compile src/pascal into build/COMPILED.EXE and check it by hashes; does not need the original (Turbo Pascal 5.5)
+  build     assemble the disassembly in src and the run-time library into build/GOAL.EXE; does not open the original
+  verify    compare both programs and every routine with the original                           (private input)
   progress  print the inventory
   lift SSSS [OOOO ...]   draft Pascal for a unit from src/units (lift.py)
   play      run the original and the rebuilt program in DOSBox and compare the screens           (private input)
@@ -36,7 +36,6 @@ def do_analyze():
     emit.write(a, listing, units=curated.UNITS)
     curated.record(p.image)
     curated.record_units(a)
-    pascal.record_library(a)
     out = progress.write_progress(a, listing, progress.write_routines(a))
     print(f"{out['routines']['discovered']} routines, {out['instructions']['disassembled']} instructions, "
           f"{out['bytes']['unknown_in_code_segments']} unknown bytes; wrote build/gen, src/units and inventory/")
@@ -70,50 +69,61 @@ def do_build(*flags, name="GOAL.EXE"):
     return out
 
 
-def do_mixed():
-    files = pascal.build()
-    matches = pascal.check(files)
-    for address, ok in matches:
-        print(f"{address}  {'matches' if ok else 'DIFFERS'}")
-    if exe.ORIGINAL.exists():
-        image = exe.load_original()[1].image
-        for f, (address, ok) in zip(files, matches):
-            code = pascal.compiled_bytes(f)
-            at = next((i for i, x in enumerate(code) if x != image[f.start + i]), None)
-            if not ok and at is not None:
-                print(f"{address}: first difference at +{at:#x}, compiled {code[at:at + 6].hex(' ')}, "
-                      f"original {image[f.start + at:f.start + at + 6].hex(' ')}")
-    if not all(ok for _, ok in matches):
-        raise SystemExit("mixed: a compiled routine does not match the original")
-    folder = pascal.overlay(files)
-    out = emit.nasm(emit.SOURCE / "goal.asm", exe.BUILD / "MIXED.EXE", "-I", f"{folder}/", "-I", f"{library_folder()}/")
-    if not report(out):
-        raise SystemExit("mixed: the result does not match")
-    (progress.INVENTORY / "pascal.json").write_text(json.dumps({"routines": pascal.covered(files), "code_bytes": sum(f.end - f.start for f in files if f.kind != "data"),
-                    "data_bytes": sum(f.end - f.start for f in files if f.kind == "data")}, indent=1) + "\n")
+def do_compile():
+    data, game = pascal.compile_game()
+    exe.BUILD.mkdir(exist_ok=True)
+    (exe.BUILD / "COMPILED.EXE").write_bytes(data)
+    want = json.loads((progress.INVENTORY / "reference.json").read_text())
+    image = exe.load_original()[1].image if exe.ORIGINAL.exists() else None
+    names = {int(r["address"][:4], 16) * 16 + int(r["address"][5:], 16): f"{r['address']} {r['name']}" for r in progress.read_routines()}
+    for p in pascal.pieces(game):
+        print(f"{p.name:10s} {len(p.code):6d} bytes  {'matches' if p.matches else 'DIFFERS'}")
+        if not p.matches and image:
+            at = next((i for i, x in enumerate(p.code) if x != image[p.start + i]), len(p.code))
+            routine = names[max(n for n in names if n <= p.start + at)] if not p.name.endswith("data") else f"2581:{at:04X}"
+            print(f"    first difference at +{at:#x} ({routine}): compiled {p.code[at:at + 8].hex(' ')}, "
+                  f"original {image[p.start + at:p.start + at + 8].hex(' ')}")
+    same = exe.sha256(game.image) == want["load_image"]["sha256"]
+    fixed = pascal.relocations_sha256(game.relocated) == want["load_image"]["relocations_sha256"]
+    print(f"build/COMPILED.EXE, as TPC wrote it: load image of {len(game.image)} bytes {'identical' if same else 'DIFFERS'}, "
+          f"{len(game.relocated)} relocations {'identical' if fixed else 'DIFFER'} (by their recorded hashes)")
+    if not (same and fixed):
+        raise SystemExit("compile: the program does not match the original")
+    routines = [r["address"] for r in progress.read_routines() if r["unit"] == "game"]
+    (progress.INVENTORY / "pascal.json").write_text(json.dumps({"routines": routines} | pascal.author_bytes(game), indent=1) + "\n")
+
+
+def compare(path, p, routines):
+    """One of our programs against the unpacked original: image, relocations, and how many routines are the same."""
+    built = path.read_bytes()
+    head = exe.header(built)
+    image = built[head["header_paragraphs"] * 16:]
+    entries = sorted(int.from_bytes(built[i + 2:i + 4], "little") * 16 + int.from_bytes(built[i:i + 2], "little")
+                     for i in range(head["relocation_table"], head["relocation_table"] + 4 * head["relocations"], 4))
+    match = sum(image[s:e] == p.image[s:e] for s, e, _, _ in routines)
+    if image != p.image:
+        at = next((i for i, (x, y) in enumerate(zip(image, p.image)) if x != y), min(len(image), len(p.image)))
+        where = next((f"{g:04X}:{s - g * 16:04X}" for s, e, g, _ in routines if s <= at < e), "no routine")
+        print(f"{path.name}: first difference at image offset {at:#x} (routine {where})")
+    start = [(head[k], getattr(p, k)) for k in ("cs", "ip", "ss", "sp")]
+    return {"byte_matching_routines": f"{match} of {len(routines)}", "load_image_identical": image == p.image,
+            "relocations_identical": entries == p.relocations, "entry_and_stack_identical": all(x == y for x, y in start)}
 
 
 def do_verify():
     data, p = exe.load_original()
-    path = exe.BUILD / "GOAL.EXE"
-    if not path.exists():
-        raise SystemExit("build/GOAL.EXE is missing: run `make build`")
-    built, want = path.read_bytes(), exe.plain_exe(p)
-    head = exe.header(built)
-    size = head["header_paragraphs"] * 16
-    image, ranges = built[size:], dis.analyze(p).routine_ranges()
-    entries = sorted(int.from_bytes(built[i + 2:i + 4], "little") * 16 + int.from_bytes(built[i:i + 2], "little")
-                     for i in range(head["relocation_table"], head["relocation_table"] + 4 * head["relocations"], 4))
-    match = sum(image[s:e] == p.image[s:e] for s, e, _, _ in ranges)
-    report = {"byte_matching_routines": f"{match} of {len(ranges)}", "load_image_identical": image == p.image,
-              "relocations_identical": entries == p.relocations,
-              "unpacked_reference_exe_identical": built == want, "packed_original_identical": built == data}
-    print(json.dumps(report, indent=2))
-    if image != p.image:
-        at = next((i for i, (x, y) in enumerate(zip(image, p.image)) if x != y), min(len(image), len(p.image)))
-        where = next((f"{g:04X}:{s - g * 16:04X}" for s, e, g, _ in ranges if s <= at < e), "no routine")
-        print(f"first difference at image offset {at:#x} (routine {where})")
-    if built != want:
+    routines = dis.analyze(p).routine_ranges()
+    out = {}
+    for name in ("COMPILED.EXE", "GOAL.EXE"):
+        path = exe.BUILD / name
+        if path.exists():
+            out[name] = compare(path, p, routines)
+    if not out:
+        raise SystemExit("nothing to verify: run `make compile` or `make build`")
+    if "GOAL.EXE" in out:
+        out["GOAL.EXE"]["unpacked_reference_exe_identical"] = (exe.BUILD / "GOAL.EXE").read_bytes() == exe.plain_exe(p)
+    print(json.dumps(out | {"packed_original_identical": False}, indent=2))
+    if not all(v for r in out.values() for v in r.values()):
         raise SystemExit("verify: FAILED")
     print("verify: OK (against the unpacked original; the LZEXE-packed file itself is not reproduced)")
 
@@ -122,7 +132,8 @@ def do_play(kind="rebuilt"):
     if kind == "shifted":
         target = do_build("-DSHIFT_SEGMENTS", name="GOALSHFT.EXE")
     else:
-        target = exe.BUILD / "GOAL.EXE"
+        target = exe.BUILD / ("COMPILED.EXE" if (exe.BUILD / "COMPILED.EXE").exists() else "GOAL.EXE")
+    print(f"playing {target.name}")
     rows = play.compare(target)
     for r in rows:
         print(f"{r['step']:14s} {r['colours']:3d} colours, {r['different_pixels']} different pixels")
@@ -131,7 +142,7 @@ def do_play(kind="rebuilt"):
     print("play: OK, all screens identical")
 
 
-COMMANDS = {"unpack": do_unpack, "analyze": do_analyze, "build": do_build, "mixed": do_mixed, "verify": do_verify, "play": do_play,
+COMMANDS = {"unpack": do_unpack, "analyze": do_analyze, "build": do_build, "compile": do_compile, "verify": do_verify, "play": do_play,
             "progress": lambda: print((progress.INVENTORY / "progress.json").read_text(), end="")}
 if __name__ == "__main__":
     if sys.argv[1:2] == ["lift"]:

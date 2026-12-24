@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections import Counter
 import json
 
-from . import emit
+from . import emit, pascal
 from .dis import Analysis
 from .exe import ROOT, TARGET, plain_exe, sha256
 
@@ -23,7 +23,7 @@ def read_routines() -> list[dict]:
 
 
 def pascal_matches() -> dict:
-    """Written by `make mixed`, only when everything in recovered.tsv compiled to the original's bytes."""
+    """Written by `make compile`, only when the compiled program is the original."""
     path = INVENTORY / "pascal.json"
     return json.loads(path.read_text()) if path.exists() else {"routines": [], "code_bytes": 0, "data_bytes": 0}
 
@@ -55,9 +55,13 @@ def write_progress(a: Analysis, listing: list[emit.Item], rows: list[dict]) -> d
     matched = pascal_matches()
     in_pascal = set(matched["routines"])
     assembly = sum(r["size"] for r in rows if r["committed_source"] and r["address"] not in in_pascal)
+    total_image = a.program.image
     (INVENTORY / "reference.json").write_text(json.dumps(
-        {"unpacked_reference_exe": {"sha256": sha256(plain_exe(a.program)), "size": len(plain_exe(a.program))}}, indent=2) + "\n")
+        {"unpacked_reference_exe": {"sha256": sha256(plain_exe(a.program)), "size": len(plain_exe(a.program))},
+         "load_image": {"sha256": sha256(total_image), "size": len(total_image),
+                        "relocations_sha256": pascal.relocations_sha256(a.program.relocations)}}, indent=2) + "\n")
     total = len(a.program.image)
+    runtime = sum(a.segment_end(s) - s * 16 for s in emit.RUNTIME)
     published = sum(a.segment_end(s) - s * 16 for s in a.code_segments if s not in emit.RUNTIME)
     out = {
         "schema": "opengoal2-progress/1",
@@ -92,16 +96,15 @@ def write_progress(a: Analysis, listing: list[emit.Item], rows: list[dict]) -> d
             "committed_pascal_constants_byte_matching": matched["data_bytes"],
             "committed_hand_understood_assembly_only": assembly,
             "committed_generated_assembly": published - matched["code_bytes"] - assembly,
-            "committed_generated_data_segment": size["data"] - matched["data_bytes"],
-            "run_time_library_from_the_users_compiler": sum(a.segment_end(s) - s * 16 for s in emit.RUNTIME),
+            "run_time_library_code_from_the_users_compiler": runtime,
+            "run_time_library_data_from_the_users_compiler": size["data"] - matched["data_bytes"],
         },
-        "opaque_bytes": {
-            "note": "bytes emitted as byte or word directives, contents not understood; no incbin is used",
-            "initialised_data_segment": size["data"] - matched["data_bytes"],
-            "unknown_in_code_segments": size["unknown"],
+        "disassembly": {
+            "note": "of the separate assembly build (`make build`), not of the Pascal source",
+            "unknown_bytes_in_code_segments": size["unknown"],
             "instructions_as_bytes": size["instruction-bytes"],
         },
-        "not_recovered_mz_fields": ["min_alloc", "max_alloc", "original relocation order and header padding"],
+        "header": "from the compiler; the heap limit is inferred, the original's relocation order is not known",
     }
     parts = out["bytes"]
     assert total == sum(sum(v.values()) if isinstance(v, dict) else v for v in parts.values())

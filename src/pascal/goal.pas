@@ -1,6 +1,9 @@
 { Goal (version 2): the main program. }
+{$M 16384,0,305000}      { stack, heap; the heap's limit is inferred from the packed file (docs/toolchain.md) }
 program goal;
 uses crt, dos, u214b, u2139, u2138, u1771, u16d6, u0791, u000e, globals;
+var
+  manager_loop: word;
 begin
   if not ask_load_saved_game then
   begin

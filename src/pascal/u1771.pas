@@ -126,6 +126,35 @@ const
   player_age: array[0..1] of byte = (28, 31);
   pool_age: array[0..1] of byte = (17, 20);
   first_stage: array[0..1] of byte = (2, 5);
+var
+  saved_competitive: byte;
+  competitive: shortint;
+  quick: byte;
+  result_only: byte;
+  marking: marking_table;                        { by side and squad place: the opponent to mark, a player number }
+  saved_marking: marking_table;
+  saved_morale: morale_table;
+  morale_before: morale_table;
+  saved_playing: country_pair;
+  playing: country_pair;                         { the countries of the match }
+  saved_substitutes: side_bytes;
+  substitutes: side_bytes;                       { left in the match }
+  goals_scored: side_bytes;
+  saved_goals: side_bytes;
+  may_substitute: byte;
+  must_answer: byte;
+  saved_answer: byte;
+  managers_fixture: word;
+  line_strength: array[0..3, 0..1] of integer;
+  lineup_changed: byte;
+  order: ^order_array;                           { the ranking shown or sorted: world_order or continent_order }
+  mean_morale: word;
+  mean_fitness: word;
+  mean_hardness: word;
+  mean_energy: word;
+  mean_age: word;
+  mean_caps: word;
+  chosen_country: word;
 
 function draw_initial: char;
 procedure load_game_data;

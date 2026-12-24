@@ -4,7 +4,7 @@
 
 Each routine is run symbolically. The compiler keeps values in AX/DX between two statements at most and has one shape for
 each construct, so expressions, calls and control structures can be read back. The result is a draft: names, types and what
-the lifter marks with ??? are left to the reader, and only `make mixed` says whether a source is right.
+the lifter marks with ??? are left to the reader, and only `make compile` says whether a source is right.
 """
 from __future__ import annotations
 

@@ -49,8 +49,11 @@ instruction occurs; no stack-check call follows a prologue ({$S-}, inferred).
 
 **Turbo Pascal 5.5**, the release of 2 May 1989. Confidence: as good as certain.
 
-- Verified, `make build mixed`: `TURBO.TPL` of this copy links to the game's three library units byte for byte (8,784 bytes, data addresses
-  symbolic), and `TPC.EXE` compiles the recovered Pascal to the original's exact code.
+- Verified, `make compile`: `TPC.EXE` compiles and links `src/pascal` with `TURBO.TPL` to the original's whole load image, with the same relocations.
+  The code segments are in the reverse order of the `uses` clause of `goal.pas` (a unit that others use comes after them, System last), and the
+  constants, and after them the variables, of the units are in the same order.
+- Inferred: `{$M 16384,0,305000}`. The packed file asks for 4A77h paragraphs more at most than at least, and LZEXE adds the same to both; 305,000 is
+  the only round number of bytes that gives this. It appears in the header only.
 - Verified: E035's probes `t1.pas` and `t4.pas` compile here to the hashes it recorded. Reused from it (goal2-archaeology
   `experiments/E035-tp-version` at 272639d4): 4.0, 5.0, 6.0, 7.0 and 7.01 do not reproduce the System unit; they were not tried here.
 - Verified: `/$A-,I-,S-`: data is not word-aligned, there are no I/O checks, and stack checking is off; with it on, every procedure and function starts with a call the original lacks. The defaults fit the routines recovered so far.
@@ -106,12 +109,12 @@ What the matched routines showed about this compiler and this author:
 | Term | Meaning here |
 | --- | --- |
 | Raw inclusion | `incbin`; not used anywhere |
-| Byte directives | the data segment, set constants and unknown bytes in generated files; counted as opaque in the inventory |
+| Byte directives | the data segment, set constants and unknown bytes in the generated assembly |
 | Disassembled | decoded and reached; `found_by` says how |
 | Generated assembly | `src/units` (committed) and `build/gen` (private); reassemblable, not understood |
 | Reassemblable | the mnemonic text gives the original bytes back under NASM, proved per instruction in `make analyze` |
 | Manually understood assembly | `src/asm/`, committed, explained and named |
-| High-level recovered | Pascal in `src/pascal`, listed in its `recovered.tsv`; counted only when its bytes match (`make mixed`) |
+| High-level recovered | Pascal in `src/pascal`; counted only when the compiled program is the original (`make compile`) |
 | Behaviourally verified | tested against an independent model or the original; `tests/` lists them |
 
 `unknown` bytes are not guessed at. Most are run-time library routines that nothing references, their numeric
