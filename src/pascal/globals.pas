@@ -9,6 +9,7 @@ type
   string14 = string[14];
   string15 = string[15];
   string20 = string[20];
+  string40 = string[40];
   tone = record
     octave, pitch, length: byte;
   end;
@@ -20,14 +21,17 @@ type
     kind: byte;                                { the best match reached }
     won, drawn, lost, goals_for, goals_against: byte;
   end;
+  country_pair = array[0..1] of word;
+  side_bytes = array[0..1] of byte;            { by side: the first team of the fixture is 0 }
   fixture_record = record                      { 8 bytes }
-    score: array[0..1] of byte;                { 254: to be played, watched if possible; 255: to be played as a result only }
+    score: side_bytes;                         { 254: to be played, watched if possible; 255: to be played as a result only }
     kind: byte;
     winner: shortint;                          { 0 or 1, 2 for a draw }
-    team: array[0..1] of word;
+    team: country_pair;
   end;
+  squad_array = array[1..20] of word;          { player numbers }
   country_record = record                      { 191 bytes }
-    squad: array[1..20] of word;               { player numbers }
+    squad: squad_array;
     last_group_rank, last_world_rank: byte;
     group_rank: byte;                          { +2A: 1..32 on its continent }
     world_rank: byte;                          { +2B: 1..128 }
@@ -47,7 +51,7 @@ type
     morale, fitness: shortint;
     energy: shortint;                          { 0: injured }
     tactics, status, scored: byte;
-    performance: word;
+    performance: integer;                      { $7FFF: none }
   end;
   team_record = record                         { indexed by country_record.manager }
     country: byte;
@@ -90,7 +94,7 @@ type
     result_delay: byte;                        { 0..5, times 50 ms after a result }
     pace: byte;
     world_cup: shortint;                       { 1 in a World Cup year, 0 in one of the continental championships }
-    replays: byte;
+    replays: shortint;
     called_up: array[1..6] of boolean;
     gone: array[1..6] of boolean;
     retired: array[1..6] of boolean;
@@ -108,6 +112,10 @@ type
   fixture_array = array[1..2409] of fixture_record;
   country_fixture_array = array[0..128, 1..36] of word;
   group_array = array[0..1, 0..1, 1..4, 1..8] of group_table_record;
+  goal_record = record player: word; minute: byte; end;
+  stats_table = array[0..1, 0..9] of byte;
+  scorer_table = array[0..1, 1..11] of goal_record;
+  marking_table = array[0..1, 1..20] of word;
   honour_table = array[1..6, 1..10] of honour_record;
   honour_table_ptr = ^honour_table;
   manager_names_array = array[0..134] of string[12];
@@ -140,8 +148,9 @@ var
   scorers: ^scorer_array;                      { by continent, 5 for the World Cup }
   set_union_A943: number_set;
   managers_fixture: word;
-  match_stats: array[0..1, 0..9] of byte;
-  match_scorers: array[0..1, 0..10] of record player: word; minute: byte; end;
+  match_stats: stats_table;
+  gap_9: array[1..32] of byte;
+  match_scorers: scorer_table;
   pool_base: array[0..6] of word;
   class_first_fixture: array[0..1] of word;
   gap_1: array[1..32] of byte;                 { gap_N: see Names.data in opengoal2/pascal.py }
@@ -158,10 +167,10 @@ var
   packed_5F32, packed_649A: byte;
   order: ^order_array;                         { the ranking shown or sorted: world_order or continent_order }
   gap_7: array[1..64] of byte;
-  playing: array[0..1] of word;                { the countries of the match }
-  substitutes: array[0..1] of byte;            { left in the match }
+  playing: country_pair;               { the countries of the match }
+  substitutes: side_bytes;            { left in the match }
   gap_8: array[1..64] of byte;
-  marking: array[0..1, 1..20] of word;         { by side and squad place: the opponent to mark, a player number }
+  marking: marking_table;         { by side and squad place: the opponent to mark, a player number }
   gap_4: array[1..64] of byte;
   start_tactics: array[0..128] of byte;
   world_order: array[0..128] of byte;
@@ -222,9 +231,12 @@ var
   chosen_country: word;
   gap_1296: array[1..112] of byte;
   packed_continent: array[1..4] of string[100];
+  gap_693A: array[1..16] of byte;
+  decider_kinds: number_set;
 { -- unnamed data -- }
   packed_1190: byte;
   packed_1230: byte;
+  packed_14C8: byte;
   packed_14F4: byte;
   packed_15A4: byte;
   packed_1704: byte;
@@ -235,13 +247,23 @@ var
   packed_18E6: byte;
   packed_1ABC: byte;
   packed_1B0E: byte;
+  packed_1B42: byte;
+  packed_1B58: byte;
   packed_1D3A: byte;
   packed_1E0C: byte;
+  packed_1E4C: byte;
+  packed_1EB4: byte;
   packed_1FF2: byte;
   packed_2020: byte;
   packed_23CC: byte;
+  packed_245E: byte;
+  packed_2538: byte;
+  packed_2568: byte;
+  packed_2598: byte;
+  packed_2672: byte;
   packed_268A: byte;
   packed_269C: byte;
+  packed_26E4: byte;
   packed_27FC: byte;
   packed_280E: byte;
   packed_28D4: byte;
@@ -254,18 +276,47 @@ var
   packed_2DE4: byte;
   packed_2E0C: byte;
   packed_2E36: byte;
+  packed_2E8E: byte;
   packed_2EF4: byte;
   packed_3308: byte;
   packed_351E: byte;
   packed_36F2: byte;
   packed_386E: byte;
+  packed_3A36: byte;
+  packed_3B9A: byte;
   packed_3BD8: byte;
+  packed_414A: byte;
+  packed_454C: byte;
   packed_46C6: byte;
+  packed_4720: byte;
+  packed_4740: byte;
+  packed_4760: byte;
+  packed_4780: byte;
   packed_47CC: byte;
+  packed_4812: byte;
+  packed_4840: byte;
   packed_486E: byte;
   packed_4BBE: byte;
+  packed_4EB2: byte;
   packed_57F0: byte;
+  packed_58E6: byte;
   packed_5A1A: byte;
+  packed_5B10: byte;
+  packed_5B30: byte;
+  packed_5B66: byte;
   packed_5F66: byte;
+  packed_5F8C: byte;
+  packed_5FC4: byte;
+  packed_60D6: byte;
+  packed_60EC: byte;
+  packed_6120: byte;
+  packed_6130: byte;
+  packed_613E: byte;
+  packed_6192: byte;
+  g_1ECC: word;
+  g_276E: word;
+  g_27A0: word;
+  g_2E8E: word;
+  g_534A: word;
 implementation
 end.

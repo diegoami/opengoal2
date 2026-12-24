@@ -66,6 +66,7 @@ GLOBALS = [(0x7B7E, 0x7B92, "match_stats", ((10, 0, 2), (1, 0, 10)), "byte"),
            (0x6D18, 0x6D26, "pool_base", ((2, 0, 7),), "word"), (0x6936, 0x693A, "class_first_fixture", ((2, 0, 2),), "word"),
            (0x9B43, 0x9B45, "managers_fixture", (), "word")]
 ROUTINES = {}
+METHODS = {}        # "SSSS_OOOO" -> the object type a routine belongs to; Self is its last parameter
 
 
 def _read_sources():
@@ -88,6 +89,7 @@ def _read_sources():
                         GLOBALS.append((low, low + size, name, (), t))
     for off, name in ((0xA96A, "screen"), (0xA96E, "back_screen"), (0xA972, "spare_screen")):
         POINTERS[off] = (name, ((160, 1, 25), (2, 1, 80)), "cell")
+    RECORDS["point"], RECORDS["point.size"] = [(0, "x", "shortint", ()), (1, "y", "shortint", ())], 2
     RECORDS["cell"] = [(0, "ch", "char", ()), (1, "attr", "byte", ())]
     RECORDS["cell.size"] = 2
     GLOBALS.append((0xAAB2, 0xAAB3, "textattr", (), "byte"))

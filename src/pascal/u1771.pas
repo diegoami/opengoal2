@@ -10,8 +10,8 @@ const
 const
   in_match: boolean = false;
   match_begun: boolean = false;
-  tactics_locked: byte = 0;
-const
+  tactics_locked: shortint = 0;
+  viewing_file: boolean = false;               { a saved goal or match }
   transfer_name: array[0..1] of string[10] = ('Saving', 'Loading');
   initial_letters: string[21] = 'ABCDEFGHIJKLMNOPRSTVW';
   manager_count: word = 1;

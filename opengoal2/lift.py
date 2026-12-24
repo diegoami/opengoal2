@@ -14,7 +14,7 @@ import re
 
 from . import emit, progress
 from .exe import ROOT
-from .layouts import GLOBALS, POINTERS, RECORDS, RECOVERED, ROUTINES
+from .layouts import GLOBALS, METHODS, POINTERS, RECORDS, RECOVERED, ROUTINES
 
 ARITH = {"add": "+", "sub": "-", "and": "and", "or": "or", "xor": "xor"}
 PREC = {"+": 3, "-": 3, "or": 3, "xor": 3, "and": 2, "*": 2, "div": 2, "mod": 2, "shl": 2, "shr": 2}
@@ -43,6 +43,8 @@ class E:
             return (), self.const
         if self.type == "char":
             return ((E(f"ord({self.text})", 1, "byte"), 1),), 0
+        if self.type in PACKED:
+            return ((as_word(self), 1),), 0
         return self.lin if self.lin else (((self, 1),), 0)
 
     def wrap(self, p):
@@ -54,8 +56,11 @@ def constant(v, type="word"):
 
 
 def binary(op, a, b, right=True, type="word"):
-    a, b = (E(f"ord({x.text})", 1, "byte") if x.type in ("boolean", "char") else x for x in (a, b))
+    a, b = (E(f"ord({x.text})", 1, "byte") if x.type in ("boolean", "char") else as_word(x) for x in (a, b))
     p = PREC[op]
+    if op in ("+", "-", "*"):                       # negative constants, or the sum becomes a longint
+        a, b = (E(str(x.const - 0x10000), 1 if x is a else 9, x.type) if x.const is not None and x.const >= 0x8000 and "$" in x.text else x
+                for x in (a, b))
     return E(f"{a.wrap(p)} {op} {b.wrap(p - 1 if right or op == '+' and b.prec == p else p)}", p, type)
 
 
@@ -120,6 +125,7 @@ class Unit:
             if isinstance(n, str) and re.fullmatch(r"\w{4}_\w{4}", label):
                 self.by_name.setdefault(n, []).append(label)
         self.usage, self.frames, self.notes, self.result_offsets, self.outer = {}, {}, set(), {}, {}
+        self.touched, self.given = {}, {}
         self.declared, self.elements, self.arrays, self.signed = {}, {}, {}, {}
         self.wide, self.lengths = {}, {}            # parameters pushed as words; lengths of string results
         self.params, self.pointers, self.results = {}, {}, {}       # by routine: offset -> type; what calls and bodies show
@@ -147,8 +153,9 @@ class Unit:
                     self.short.add((id(current), len(current)))
                 args = args.replace("strict ", "").replace("short ", "").replace("near ", "")
                 args = re.sub(r"\b(?:byte|word) (?=-?(?:0x|\d))", "", args)
-                args = re.sub(r"\b[a-zA-Z_]\w+\b", lambda m: defines.get(m[0], equs.get(m[0], m[0])).lower()
-                              if m[0] in equs else defines.get(m[0], m[0]), args)
+                if op != "db":                      # not in the text of a string
+                    args = re.sub(r"\b[a-zA-Z_]\w+\b", lambda m: defines.get(m[0], equs.get(m[0], m[0])).lower()
+                                  if m[0] in equs else defines.get(m[0], m[0]), args)
                 current.append((tuple(labels), op.replace("_ld", ""), args))
                 labels = []
 
@@ -187,6 +194,15 @@ def join_longints(code):
         if op == "cmp" and args.startswith("dx, ") and plain(i, 4) and code[i + 1][1] == "jne" and code[i + 2][1] == "cmp" \
                 and code[i + 2][2].startswith("ax, ") and code[i + 3][1] in ("jne", "je"):
             code[i:i + 3] = [(labels, "nop", ""), nop, ((), "cmpl", code[i + 2][2])]
+        elif op == "cmp" and args == "dx, bx" and i + 6 < len(code) and code[i + 1][1] in ("jg", "jl"):
+            to = code[i + 1][2]                     # high halves; to a boolean, or with a long jump
+            if code[i + 2][1] in ("jg", "jl") and code[i + 3][1:] == ("cmp", "ax, cx") and code[i + 4][1] in JCC \
+                    and code[i + 5][0] == (code[i + 2][2][2:],) and code[i + 5][1:] == ("mov", "al, 0"):
+                code[i:i + 4] = [(labels, "nop", ""), nop, nop, ((), "cmpl", "ax, cx")]
+                code[i + 5] = ((),) + tuple(code[i + 5][1:])
+            elif code[i + 2][1] in ("jge", "jle") and code[i + 3][1] == "jmp" and code[i + 4][0] == (code[i + 2][2][2:],) \
+                    and code[i + 4][1:] == ("cmp", "ax, cx") and code[i + 5][2] == to:
+                code[i:i + 5] = [(labels, "nop", ""), nop, nop, nop, ((), "cmpl", "ax, cx")]
         elif op == "not" and args == "ax" and plain(i, 4) and [c[1:] for c in code[i + 1:i + 4]] == \
                 [("not", "dx"), ("add", "ax, 1"), ("adc", "dx, 0")]:
             code[i:i + 4] = [(labels, "neg", "ax"), nop, nop, nop]
@@ -246,6 +262,9 @@ def indices(dims, terms, off):
 def lookup(record, terms, off, size):
     """The field at an offset in a record: (text, type); terms are (E, factor) of the arrays inside it. With size None,
     a field that is itself a record."""
+    if record in PACKED and size == 2 and off == 0 and not terms:
+        return "", record                           # all of it
+    other = None
     for start, name, ftype, dims in RECORDS[record]:
         inner = RECORDS.get(ftype)
         span = sizeof(ftype)
@@ -262,13 +281,16 @@ def lookup(record, terms, off, size):
             continue
         text = name + (f"[{', '.join(index)}]" if index else "")
         if inner:
-            if size is None and at == 0 and not rest:
+            if at == 0 and not rest and (size is None or ftype in PACKED and size == 2):
                 return text, ftype
             if deeper := lookup(ftype, rest, at, size):
                 return f"{text}.{deeper[0]}", deeper[1]
         elif at == 0 and size is not None:
-            return text, ftype
-    return None
+            if sizeof(ftype) == size or not other:
+                other = text, ftype                 # a variant part may have fields of two sizes at one place
+            if sizeof(ftype) == size:
+                break
+    return other
 
 
 def sizeof(t):
@@ -347,6 +369,12 @@ class Lifter:
 
     def place(self, p: P, size=2):
         """The variable at an address: (text, type)."""
+        if p.content is None and not p.terms and not p.record and (p.base == "ss" or p.base.startswith("outer")):
+            self.u.touched.setdefault(p.base[6:] or self.label, {}).setdefault(p.off, set()).add(size)
+        text, t = self.find_place(p, size)
+        return text.rstrip("."), t
+
+    def find_place(self, p, size):
         default = {1: "byte", 2: "word", 4: "pointer"}.get(size, "word")
         if p.content is not None:
             return p.content, "string"
@@ -360,12 +388,23 @@ class Lifter:
             kinds = {k: v for k, v in ROUTINES.get(self.label + ".types", {}).items()}
             for off, (count, stride, low, t) in ((o, k) for o, k in kinds.items() if isinstance(k, tuple)):
                 hit = next((x for x in p.terms if x[1] == stride), None)
-                if hit and off - 2 * stride <= p.off < off + stride * count or not hit and off <= p.off < off + stride * count:
+                if hit and t.startswith("string[") and (got := self.string_array(
+                        ROUTINES.get(self.label + ".names", {}).get(off, self.default_name(off)), t, stride, low, p, off, size)):
+                    self.frame(off, f"array[{low}..{low + count - 1}] of {t}")
+                    return got
+                if not hit and p.off == off and size == 2 and stride == 1 and count == 2:
+                    self.frame(off, f"array[{low}..{low + count - 1}] of {t}")
+                    return ROUTINES.get(self.label + ".names", {}).get(off, self.default_name(off)), "whole"
+                if hit and off - stride * low <= p.off < off + stride * count or not hit and off <= p.off < off + stride * count:
                     self.frame(off, f"array[{low}..{low + count - 1}] of {t}")
                     name = ROUTINES.get(self.label + ".names", {}).get(off, self.default_name(off))
                     return (f"{name}[{hit[0].text}]" if hit else f"{name}[{(p.off - off) // stride + low}]" if size < 4 else name), t
             known = {**self.u.frames.get(self.label, {}), **{k: v for k, v in kinds.items() if isinstance(v, str)}}
             for off, t in known.items():
+                if t == "word_point" and off <= p.off <= off + 1 and not p.terms:
+                    name = ROUTINES.get(self.label + ".names", {}).get(off, self.default_name(off))
+                    self.frame(off, t)              # a word that is a point too: function results cannot be records
+                    return (name, "word") if size == 2 else (f"point({name}).{'xy'[p.off - off]}", "shortint")
                 if t in RECORDS and off <= p.off < off + sizeof(t) and (hit := lookup(t, list(p.terms), p.off - off, size)):
                     self.frame(off, t)
                     return f"{ROUTINES.get(self.label + '.names', {}).get(off, self.default_name(off))}.{hit[0]}", hit[1]
@@ -425,9 +464,13 @@ class Lifter:
                             return f"{name}.{hit[0]}", hit[1]
                     if p.off == low:
                         return name, t
+                if dims and not p.terms and p.off == low and size in (2, 4) and high - low == size and dims[-1][0] < size:
+                    return name, "whole"            # a small array copied in one go
                 if dims:
                     index, at, left = indices(dims, p.terms, p.off - low)
                     width = min(s for s, _, _ in dims)
+                    if t in RECORDS and left and -0x400 < p.off - low < high - low and (hit := lookup(t, left, at, size)):
+                        return f"{name}[{', '.join(index)}].{hit[0]}", hit[1]
                     if left or not 0 <= at < width or not -0x400 < p.off - low < high - low:
                         continue
                     whole = [i for i in index if re.fullmatch(r"-?\d+", i)]
@@ -465,6 +508,20 @@ class Lifter:
             return p.base, p.record
         if p.record and (hit := lookup(p.record, list(p.terms), p.off, None)):
             return ("" if p.seg == "with" else p.base + ".") + hit[0], hit[1]
+        if p.base == "ds":
+            for low, high, name, dims, t in GLOBALS:
+                if t not in RECORDS or not (dims or low <= p.off < high):
+                    continue
+                index, at, left = indices(dims, p.terms, p.off - low) if dims else ([], p.off - low, p.terms)
+                if not -0x400 < p.off - low < high - low or any(
+                        re.fullmatch(r"-?\d+", i) and not lb <= int(i) < lb + n for i, (_, lb, n) in zip(index, dims)):
+                    continue
+                text = name + (f"[{', '.join(index)}]" if index else "")
+                if at == 0 and not left:
+                    return text, t
+                if hit := lookup(t, left, at, None):
+                    return f"{text}.{hit[0]}", hit[1]
+            return None
         if p.base[0:1] == "@":
             name, dims, t = pointer_layout(p.base)
             if not p.terms and (not dims or p.off == 0 and len(dims) == 2):
@@ -491,6 +548,9 @@ class Lifter:
                 return f"{called(off)}[{index}]", "char"
         arrays = {o: (f"array[{k[2]}..{k[2] + k[0] - 1}] of {k[3]}", k[1], k[2]) for o, k in kinds.items() if isinstance(k, tuple)}
         for start, (t, stride, low) in {**self.u.arrays.get(owner, {}), **arrays}.items():
+            if "string[" in t and p.terms:
+                if hit := self.string_array(called(start), t, stride, low, p, start, size):
+                    return hit
             element = re.sub(r"^array\[.*?\] of ", "", t)
             if len(p.terms) == 1 and p.terms[0][1] == stride and p.off in (start, start - stride * low):
                 shift = f" + {(p.off - start) // stride + low}" if (p.off - start) // stride + low else ""
@@ -498,6 +558,20 @@ class Lifter:
             if not p.terms and start <= p.off < start + sizeof(t) and size < 4:
                 return f"{called(start)}[{(p.off - start) // stride + low}]", element
         return None
+
+    def string_array(self, name, t, stride, low, p, start, size):
+        """An element of an array of strings, or a character of one."""
+        element = re.sub(r"^array\[.*?\] of ", "", t)
+        outer = [e for e, f in p.terms if f == stride]
+        chars = [e for e, f in p.terms if f == 1]
+        if len(outer) != 1 or len(outer) + len(chars) != len(p.terms) or not -stride < p.off - start < stride:
+            return None
+        text = f"{name}[{outer[0].text}{f' + {low}' if low else ''}]"
+        if chars or p.off != start:
+            k = p.off - start
+            index = " + ".join([c.text for c in chars] + ([str(k)] if k else []))
+            return f"{text}[{index}]", "char"
+        return text, element
 
     def local_array(self, p, size, default):
         """An array among the local variables: its extent is known after the first pass, from its neighbours."""
@@ -804,6 +878,9 @@ class Lifter:
             t = "longint" if "longint" in (x.type, getattr(y, "type", "")) else "word"
             if op == "add" and getattr(y, "const", None) is not None and y.const > 0xFF00:
                 y = E(f"({y.const - 0x10000})", 1, "word", None, y.const)
+            if op == "xor" and x.type == "boolean" == getattr(y, "type", ""):
+                self.set(a[0], E(f"{x.wrap(2)} xor {y.wrap(2)}", 3, "boolean"))
+                return
             v = binary(ARITH[op], x, y if isinstance(y, E) else E("?"), op != "add", t)
             self.set(a[0], v)
             return
@@ -811,6 +888,8 @@ class Lifter:
             return
         if op in ("add", "sub", "inc", "dec") and "[" in a[0]:
             text, t = self.place(self.address(a[0]), 1 if a[0].startswith("byte") else 2)
+            if t.startswith("string"):
+                text += "[0]"
             word = "inc" if op in ("inc", "add") else "dec"
             extra = ""
             if len(a) > 1:
@@ -865,7 +944,7 @@ class Lifter:
         if op == "cmpl":
             x = self.reg("ax")
             y = self.reg("cx") if a[1] == "cx" else self.value(a[1])
-            s.flags = ("cmp", x, E(y.text, y.prec, "longint", None, y.const))
+            s.flags = ("cmp", x, y if a[1] == "cx" else E(y.text, y.prec, "longint", None, y.const))
             return
         if op in ("addl", "subl", "clearl"):
             p = self.address(a[0])
@@ -927,9 +1006,11 @@ class Lifter:
             owner = self.label if p.base == "ss" else p.base[6:]
             if p.off > 0:
                 self.u.pointers.setdefault(owner, {}).setdefault(p.off, "")
-                t = self.u.pointers[owner][p.off] or t
+                t = ROUTINES.get(owner + ".pointers", {}).get(p.off) or self.u.pointers[owner][p.off] or t
         if t.startswith("ptr:"):
             return P("@" + t[4:])
+        if p.off == 6 and METHODS.get(owner_label := self.label if p.base == "ss" else p.base[6:]):
+            return P("self", (), 0, METHODS[owner_label], None, "with")     # the fields are in scope
         if t in RECORDS:
             return P(text, (), 0, t)
         if t == "pointer" and p.base != "ds":
@@ -940,8 +1021,12 @@ class Lifter:
         p = self.address(d)
         size = 1 if d.startswith("byte") else 2
         raw = self.s.regs.get(src)
-        if src in ("es",) or (src == "dx" and isinstance(raw, tuple)):
+        if src in ("es", "ds") or (src == "dx" and isinstance(raw, tuple)):
             return                                  # the high half of a pointer or longint already stored
+        after = self.code[i + 1] if i + 1 < len(self.code) else ("", "", "")
+        if after[1] == "mov" and after[2].endswith("], ds") and p.base == "ss" and isinstance(raw, E):
+            terms, c = raw.linear()                 # a record or array element of the data segment
+            raw = P("ds", tuple(terms), c & 0xFFFF)
         if src == "di" and isinstance(raw, P) and p.base == "ss":
             text, t = self.whole(raw) or self.place(raw)
             record = raw.record if raw.record and not raw.terms and not raw.off else t if t in RECORDS else ""
@@ -978,6 +1063,10 @@ class Lifter:
         if p.base.startswith("outer") and v.type == "boolean" and t == "byte":
             t = "boolean"
             self.frame(p.off, t, p.base[6:])
+        if t in PACKED and v.type not in PACKED:
+            text = f"word({text})" if size == 2 else f"longint({text})"
+        elif v.type in PACKED and t not in PACKED:
+            v = as_word(v)
         value = self.literal(v, t)
         if t.startswith("string"):
             if v.const != 0:
@@ -992,7 +1081,7 @@ class Lifter:
             value = f"ord({v.text})"
         elif t == "byte" and v.type == "boolean":
             value = f"byte({v.text})"
-        elif t == "char" and v.type in ("byte", "shortint") and v.const is None:
+        elif t == "char" and v.type in ("byte", "shortint", "word") and v.const is None:
             value = f"chr({v.text})"
         follows = self.code[i + 1] if i + 1 < len(self.code) else ((), "", "")
         if v.type == "longint" and p.base == "ss" and p.off < 0 and follows[1] == "mov" and follows[2].endswith(", dx"):
@@ -1001,6 +1090,8 @@ class Lifter:
 
     # ---- calls
     def text_of(self, item, kind=""):
+        if isinstance(item, E) and (item.type in PACKED) != (kind in PACKED):
+            item = as_word(item) if item.type in PACKED else E(f"{kind}({item.text})", 1, kind)
         if isinstance(item, tuple):
             if item[0] == "byte":
                 if kind == "shortint" and item[1].type == "boolean":
@@ -1011,6 +1102,8 @@ class Lifter:
             if item[0] == "link":
                 return item[2].text if len(item) > 2 else "?link"
             return "?" + str(item[0])
+        if isinstance(item, E) and item.type == "char" and kind in ("byte", "word") and item.const is None:
+            return f"ord({item.text})"
         if isinstance(item, P):
             if item.base == "cs":
                 return self.u.constant_text(item.seg)
@@ -1020,6 +1113,14 @@ class Lifter:
                 return whole[0]
             return self.place(item)[0]
         return self.literal(item, kind)
+
+    def array_name(self, item, length):
+        """The name of a global array that is copied completely."""
+        if isinstance(item, P) and item.base == "ds" and not item.terms and item.content is None:
+            for low, high, name, dims, t in GLOBALS:
+                if dims and item.off == low and high - low == length:
+                    return name
+        return None
 
     def call(self, target):
         s = self.s
@@ -1078,7 +1179,8 @@ class Lifter:
         if lib == "23E4_07DB":
             n, i, d = text(1), text(2), text(3); del st[-3:]; self.emit(f"delete({d}, {i}, {n})"); return
         if lib == "23E4_025D":
-            d, a = text(2), text(3); del st[-3:]; self.emit(f"{d} := {a}"); return
+            length = st[-1].const if isinstance(st[-1], E) else None
+            d, a = (self.array_name(st[-k], length) or text(k) for k in (2, 3)); del st[-3:]; self.emit(f"{d} := {a}"); return
         if lib == "23E4_08DF":
             item, value = st[-1], st[-2]
             del st[-2:]
@@ -1126,17 +1228,27 @@ class Lifter:
                 else:
                     args.append(item); taken += 2; kinds.append("b" if isinstance(item, tuple) and item[0] == "byte" else "w")
         off = 6 if far else 4
+        target = ""
+        if lib in METHODS and args and isinstance(args[0], P):
+            it = args.pop(0)                        # the object comes last
+            kinds.pop(0)
+            off += 4
+            if it.seg != "with" or it.off or it.terms:
+                target = ((self.whole(it) or self.place(it))[0]) + "."
         for x in args:                              # last argument first: tell the callee's parameters their types
             if isinstance(x, P):
                 whole = self.whole(x) if x.content is None and x.base != "cs" else None
-                t = whole[1] if whole else self.place(x)[1] if x.content is None and x.base != "cs" else "string"
+                given = ROUTINES.get(lib + ".pointers", {}).get(off)
+                t = given if given else whole[1] if whole else self.place(x)[1] if x.content is None and x.base != "cs" else "string"
                 known_as = self.u.pointers.setdefault(lib, {})
                 if t in RECORDS or not known_as.get(off):
                     known_as[off] = t
                 off += 4
             else:
                 t = x[1].type if isinstance(x, tuple) and x[0] == "byte" else x.type if isinstance(x, E) else ""
-                if t in ("boolean", "char", "shortint", "longint") and off not in self.u.signed.get(lib, ()):
+                if off in ROUTINES.get(lib + ".types", {}):
+                    pass
+                elif t in ("boolean", "char", "shortint", "longint", "point", "cell") and off not in self.u.signed.get(lib, ()):
                     self.u.params.setdefault(lib, {})[off] = t
                 if isinstance(x, E):
                     self.u.wide.setdefault(lib, set()).add(off)
@@ -1146,7 +1258,7 @@ class Lifter:
         self.u.usage.setdefault(lib, {}).setdefault("".join(kinds), 0)
         self.u.usage[lib]["".join(kinds)] += 1
         if not known and lib in self.u.params:
-            offs, o = [], (6 if far else 4)
+            offs, o = [], (6 if far else 4) + (4 if lib in METHODS else 0)
             for x in [x for x in reversed(args)]:
                 offs.append(o)
                 o += 4 if isinstance(x, P) or isinstance(x, E) and x.type == "longint" else 2
@@ -1154,7 +1266,7 @@ class Lifter:
                 offs = [o + 2 for o in offs]
             known = [self.u.params[lib].get(o, "") for o in reversed(offs)]
         texts = [self.text_of(x, (known or [""] * 99)[n] if known and n < len(known) else "") for n, x in enumerate(args)]
-        call = name + (f"({', '.join(texts)})" if texts else "")
+        call = target + name + (f"({', '.join(texts)})" if texts else "")
         if lib in self.u.string_functions:
             if st and isinstance(st[-1], P):
                 st[-1] = temporary(st[-1], call)
@@ -1193,10 +1305,15 @@ class Lifter:
         rel = JCC[op]
         if isinstance(x, tuple) or isinstance(y, tuple):
             return E(f"???{op} {x} {y}", 4, "boolean")
+        x, y = as_word(x), as_word(y)
         if x.type == "char" and y.const is None and y.type != "char":
             x = E(f"ord({x.text})", 1, "byte")
         elif y.type == "char" and x.type != "char" and x.const is None:
             y = E(f"ord({y.text})", 1, "byte")
+        if x.type == "boolean" and y.type in ("shortint", "byte") and y.const is None:
+            y = E(f"boolean({y.text})", 1, "boolean")
+        elif y.type == "boolean" and x.type in ("shortint", "byte") and x.const is None:
+            x = E(f"boolean({x.text})", 1, "boolean")
         if x.type == "boolean" and y.const == 0 and rel in ("=", "<>"):
             return x if rel == "<>" else negate(x)
         if op in ("jg", "jl", "jge", "jle"):
@@ -1613,6 +1730,17 @@ def temporary(p, text):
     return P(p.base, p.terms, p.off, "", text, "")
 
 
+TYPE_NAMES = {}                                     # record -> the name of its Pascal type, if not NAME_record
+
+
+def as_word(e):
+    """Small records and arrays are copied through a register; anything else needs a cast."""
+    return E(f"word({e.text})", 1, "word") if e.type in PACKED else e
+
+
+PACKED = ("point", "cell", "whole")
+
+
 def relation(rel, x, y):
     return E(f"{x} {rel} {y}", 4, "boolean", None, None, ("rel", rel, x, y))
 
@@ -1726,7 +1854,24 @@ def block(head, body, depth, end):
     return [head, pad + "begin", *inner, pad + "end" + end]
 
 
+def find_points(unit, label):
+    """Two bytes that are also used as one word are a position, x and y."""
+    sizes = unit.touched.get(label, {})
+    for off, used in sizes.items():
+        if 2 in used and 1 in sizes.get(off + 1, ()) and 2 not in sizes.get(off + 1, ()) and off + 1 != unit.result_offsets.get(label):
+            ROUTINES.setdefault(label + ".types", {}).setdefault(off, "point")
+            if off > 0:
+                unit.params.setdefault(label, {})[off] = "point"
+
+
 def draft(unit: Unit, label: str):
+    find_points(unit, label)
+    for off, t in ROUTINES.get(label + ".types", {}).items():
+        if off > 0 and isinstance(t, str) and not t.startswith(("ptr:", "string")) and t != "untyped":
+            unit.params.setdefault(label, {})[off] = t
+        if isinstance(t, tuple):                    # it may be used only by nested routines
+            count, _, low, element = t
+            unit.given.setdefault(label, {})[off] = f"array[{low}..{low + count - 1}] of {element}"
     lifter = Lifter(unit, label)
     body = render(lifter.lift())
     n, far = unit.returns[label]
@@ -1735,7 +1880,7 @@ def draft(unit: Unit, label: str):
     if lifter.array_bases:
         unit.arrays[label] = lifter.find_arrays()
     if lifter.result is not None:
-        unit.results[label] = lifter.result_type()
+        unit.results[label] = ROUTINES.get(label + ".result") or lifter.result_type()
     lifter.finish()
     skip = {o for o in lifter.vars if o in lifter.temps or o in lifter.string_params or o == lifter.result}
     decl = [f"  v{-o:X}: {t};" for o, t in sorted(lifter.vars.items(), reverse=True) if o not in skip]
@@ -1750,9 +1895,12 @@ def declaration(unit, label):
     lifter = unit.lifters[label]
     n, far = unit.returns[label]
     off, out = lifter.first + (2 if lifter.nested else 0), []
-    params, pointers = unit.params.get(label, {}), unit.pointers.get(label, {})
+    params, pointers = unit.params.get(label, {}), {**unit.pointers.get(label, {}), **ROUTINES.get(label + ".pointers", {})}
     names = ROUTINES.get(label + ".names", {})
-    while off < lifter.first + n:
+    end, kind = off + n - (2 if lifter.nested else 0), METHODS.get(label)
+    if kind:
+        off += 4                                    # Self
+    while off < end:
         name = names.get(off, lifter.default_name(off))
         if name in lifter.string_params:
             out.append(f"{name}: string{lifter.string_params[name][1]}")
@@ -1763,13 +1911,13 @@ def declaration(unit, label):
                 out.append(f"var {name}")
                 off += 4
                 continue
-            out.append(f"var {name}: {t + '_record' if t in RECORDS else t.replace('[', '').replace(']', '')}")
+            out.append(f"var {name}: {TYPE_NAMES.get(t, t + '_record') if t in RECORDS else t.replace('[', '').replace(']', '')}")
             off += 4
         else:
             t = params.get(off, "word")
             if t == "byte" and off in unit.wide.get(label, ()):
                 t = "word"
-            out.append(f"{name}: {t}")
+            out.append(f"{name}: {'word' if t == 'word_point' else t}")
             off += 4 if t in ("longint", "pointer") else 2
     result = unit.results.get(label)
     if label in unit.string_functions:
@@ -1777,7 +1925,7 @@ def declaration(unit, label):
     if result is None and label in ROUTINES.get("functions", ()):
         result = "word"
     name = unit.names.get(label) or f"f_{label}"
-    head = ("function " if result else "procedure ") + name + (f"({'; '.join(out[::-1])})" if out else "")
+    head = ("function " if result else "procedure ") + (f"{TYPE_NAMES.get(kind, kind)}." if kind else "") + name + (f"({'; '.join(out[::-1])})" if out else "")
     return head + (f": {result}" if result else "") + ";"
 
 
@@ -1797,8 +1945,9 @@ def source(unit, seg):
         skip = temps | strings | {lifter.result}
         types = {k: v for k, v in ROUTINES.get(label + ".types", {}).items() if isinstance(v, str)}
         outer = unit.outer.get(label, {})
-        both = {**outer, **lifter.vars, **{o: t for o, t in outer.items() if t in ("boolean", "char", "shortint", "integer")}, **types}
-        local = [(o, t) for o, t in sorted(both.items(), reverse=True) if o not in skip and o < 0]
+        both = {**outer, **unit.given.get(label, {}), **lifter.vars, **{o: t for o, t in outer.items() if t in ("boolean", "char", "shortint", "integer")}, **types}
+        local = [(o, t) for o, t in sorted(both.items(), reverse=True) if o not in skip and o < 0
+                 and not any(q < o < q + sizeof(u) for q, u in both.items() if q < 0)]
         # what the frame holds between known variables was declared too, unless the compiler put it there
         known = sorted([(o, sizeof(t)) for o, t in local] + [(o, 4 if o in lifter.aliases else 2) for o in temps]
                        + [(o, sizeof(f"string[{n}]")) for o, n in lifter.string_params.values()]
