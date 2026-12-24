@@ -76,8 +76,9 @@ instruction occurs; no stack-check call follows a prologue ({$S-}, inferred).
 | Term | Meaning here |
 | --- | --- |
 | Raw inclusion | `incbin`; not used anywhere |
-| Byte directives | the data segment, set constants and unknown bytes in `build/gen`; counted as opaque in the inventory |
+| Byte directives | the data segment, set constants and unknown bytes in generated files; counted as opaque in the inventory |
 | Disassembled | decoded and reached; `found_by` says how |
+| Generated assembly | `src/units` (committed) and `build/gen` (private); reassemblable, not understood |
 | Reassemblable | the mnemonic text gives the original bytes back under NASM, proved per instruction in `make analyze` |
 | Manually understood assembly | `src/asm/`, committed, explained and named |
 | High-level recovered | Pascal that compiles; none yet |

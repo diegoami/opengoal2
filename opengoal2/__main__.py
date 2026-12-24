@@ -1,7 +1,7 @@
 """python3 -m opengoal2 COMMAND
 
   unpack    validate the image, relocations and entry state against the packed file's own stub   (private input)
-  analyze   disassemble, prove encodings, write build/gen and the inventory                      (private input)
+  analyze   disassemble, prove encodings, write build/gen, src/units, inventory                   (private input)
   build     assemble build/gen and src into build/GOAL.EXE; does not open the original
   verify    compare build/GOAL.EXE and every routine with the original                           (private input)
   progress  print the inventory
@@ -31,18 +31,19 @@ def do_analyze():
     _, p = exe.load_original()
     a = dis.analyze(p)
     listing = emit.items(a)
-    emit.write(a, listing)
+    emit.write(a, listing, units=curated.UNITS)
     curated.record(p.image)
+    curated.record_units(a)
     out = progress.write_progress(a, listing, progress.write_routines(a))
     print(f"{out['routines']['discovered']} routines, {out['instructions']['disassembled']} instructions, "
-          f"{out['bytes']['unknown_in_code_segments']} unknown bytes; wrote build/gen and inventory/")
+          f"{out['bytes']['unknown_in_code_segments']} unknown bytes; wrote build/gen, src/units and inventory/")
 
 
 def do_build(*flags, name="GOAL.EXE"):
     main = exe.BUILD / "gen" / "goal.asm"
     if not main.exists():
-        raise SystemExit("build/gen is missing: run `make analyze` (needs the private original). The committed sources "
-                         "do not yet cover the program; see inventory/progress.json, source_origin_bytes")
+        raise SystemExit("build/gen is missing: run `make analyze` (needs the private original). The run-time library and "
+                         "the data segment are not committed; see inventory/progress.json, source_origin_bytes")
     out = emit.nasm(main, exe.BUILD / name, *flags)
     print(f"{out.relative_to(exe.ROOT)}: {out.stat().st_size} bytes, sha256 {exe.sha256(out.read_bytes())}")
     return out

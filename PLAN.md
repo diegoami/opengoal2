@@ -50,8 +50,8 @@ byte-identical to the unpacked reference ([docs/toolchain.md](docs/toolchain.md)
 
 ## R5: Complete source-based reconstruction
 - `make build` succeeds with `.cache` absent, using committed source and the user's own compiler and its library.
-- `source_origin_bytes.generated_from_the_private_original` is 0. The owner has decided how the game's texts and data
-  tables, which are the original author's content, are supplied.
+- No `source_origin_bytes` entry in the inventory is generated or private: every byte comes from recovered source or the
+  user's own compiler library.
 
 ## R6: Verification and frozen release
 - The unpacked reference is matched, or every difference is listed and explained. The packed file is addressed separately.
@@ -60,5 +60,8 @@ byte-identical to the unpacked reference ([docs/toolchain.md](docs/toolchain.md)
 
 ## Decisions waiting for the owner
 1. A Turbo Pascal 5.5 copy where a session can reach it (the private Drive folder). R3 cannot start without it.
-2. Whether recovered assembly and Pascal of whole game units, with the original texts, may be published in this public repository.
-   Until then only hand-understood code without texts or data tables is committed. Run-time library code is Borland's and is never committed.
+2. Whether the data segment (2581: team names, tables, screens; 31,600 bytes) may be published too. It is not part of the decision below.
+
+## Decided
+- 2026-12-24, the owner: recovered code of whole game units, with the original texts in them, may be published in this public
+  repository. The Borland run-time library units (235C, 2382, 23E4) are never committed.

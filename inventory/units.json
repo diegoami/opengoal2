@@ -1,0 +1,42 @@
+{
+  "seg_0000.asm": {
+    "start": 0,
+    "size": 224,
+    "sha256": "07155d29d497fac391dce43ea8f3fd9cc328950c973cbe53bf8e3c4c5273028e"
+  },
+  "seg_000E.asm": {
+    "start": 224,
+    "size": 30768,
+    "sha256": "2ced471f83c5a4a5e165e9e5fb4fe73bbf68cdafc46687c827d1a90083c17132"
+  },
+  "seg_0791.asm": {
+    "start": 30992,
+    "size": 62544,
+    "sha256": "334a966b87e0d00bbb17eb4db86d80a06d173d341e6ab24fa3c5fd147632c8d2"
+  },
+  "seg_16D6.asm": {
+    "start": 93536,
+    "size": 2480,
+    "sha256": "8e675dbd899f94ec3956bdbfc7e44b84d25cdea30188d0140fe20107717fec6a"
+  },
+  "seg_1771.asm": {
+    "start": 96016,
+    "size": 40048,
+    "sha256": "ad985f59817706e8d965c6c4496e64dbd5f1b9750ae5bb7c7a77a74831b9d8c5"
+  },
+  "seg_2138.asm": {
+    "start": 136064,
+    "size": 16,
+    "sha256": "60dc623be1ae786271a0618fc81da5aeb3cc1b65681a287897756189e65958cd"
+  },
+  "seg_2139.asm": {
+    "start": 136080,
+    "size": 288,
+    "sha256": "9ee1c27bf8be81cd1ec0b909747ea21d50d88baf6d4760cda1fd435870b1ec03"
+  },
+  "seg_214B.asm": {
+    "start": 136368,
+    "size": 8464,
+    "sha256": "8f20136c0d07dcfabd5eeb6b95af84b578b6d14893d33b137882f5c76512d687"
+  }
+}

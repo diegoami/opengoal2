@@ -14,11 +14,12 @@ goal2-archaeology and goal2 have other purposes: do not duplicate or modify them
 4. **Honest counts.** Keep the terms of docs/toolchain.md apart. Generated assembly is not recovered source; a binary in a
    wrapper is not a reconstruction. Never add an `incbin` or a percentage with an uncertain denominator. Unknown stays unknown.
 5. **Private stays private.** Never commit the original, images, dumps, saves, `build/gen`, compiler files, run-time library
-   code or credentials. Drive is read-only (`make fetch`, `rclone copyto`). Publishing whole units or texts waits for the owner (PLAN.md).
+   code or credentials. Drive is read-only (`make fetch`, `rclone copyto`). The author's
+   units and their texts may be published (owner, 2026-12-24); the data segment may not until the owner says so (PLAN.md).
 6. Public tests must pass without private files.
 7. One branch and pull request per piece of work. The owner merges and tags.
 
 ## Adding a committed source
-Take the range from `build/gen/seg_SSSS.asm`, write it to `src/asm/SSSS_OOOO_name.asm` with `;@range SSSS:OOOO-OOOO` (end
+Take the range from `src/units/seg_SSSS.asm` (generated: never edit it), write it to `src/asm/SSSS_OOOO_name.asm` with `;@range SSSS:OOOO-OOOO` (end
 exclusive) as the first line, explain it, name what it uses in `src/include/names.inc`, and run the commands of rule 2. `make analyze`
 records its hash in `inventory/curated.json`. Add a behavioural test where a model exists.

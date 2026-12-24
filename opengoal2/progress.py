@@ -44,6 +44,7 @@ def write_progress(a: Analysis, listing: list[emit.Item], rows: list[dict]) -> d
     ins = sum(count[k] for k in code)
     committed = sum(c.end - c.start for c in curated)
     total = len(a.program.image)
+    published = sum(a.segment_end(s) - s * 16 for s in a.code_segments if s not in emit.RUNTIME)
     out = {
         "schema": "opengoal2-progress/1",
         "original_sha256": TARGET["sha256"],
@@ -61,7 +62,7 @@ def write_progress(a: Analysis, listing: list[emit.Item], rows: list[dict]) -> d
             "runtime_units": sum(r["unit"] != "game" for r in rows),
             "game_units": sum(r["unit"] == "game" for r in rows),
             "named_from_archaeology": sum(bool(r["name"]) for r in rows),
-            "in_committed_assembly": sum(bool(r["committed_source"]) for r in rows),
+            "in_hand_understood_assembly": sum(bool(r["committed_source"]) for r in rows),
             "decompiled_to_high_level": 0,
             "high_level_compiled": 0,
             "high_level_byte_matching": 0,
@@ -75,9 +76,11 @@ def write_progress(a: Analysis, listing: list[emit.Item], rows: list[dict]) -> d
         "relocations": {"total": len(a.program.relocations),
                         "in_undecoded_bytes": sum(i.text.startswith("dwseg") for i in listing)},
         "source_origin_bytes": {
-            "committed_assembly": committed,
+            "committed_hand_understood_assembly": committed,
+            "committed_generated_assembly": published - committed,
             "committed_high_level": 0,
-            "generated_from_the_private_original": total - committed,
+            "private_generated_run_time_library": sum(a.segment_end(s) - s * 16 for s in emit.RUNTIME),
+            "private_generated_data_segment": size["data"],
         },
         "opaque_bytes": {
             "note": "bytes emitted as byte or word directives, contents not understood; no incbin is used",
