@@ -6,3 +6,5 @@ __pycache__/
 *.[Dd][Aa][Tt]
 *.sav
 .env*
+.venv/
+build/

@@ -1,0 +1,55 @@
+; Names used by the committed sources. Routine names start from goal2-archaeology's annotations at 272639d4
+; (static/goal-exe/annotations/); the committed file that uses a name states what was checked here.
+%define main_menu_loop         r_000E_7439
+%define announce_stage         r_000E_60CB
+%define welcome_new_manager    r_000E_68A4
+%define unit_0791_init         r_0791_F3F2
+%define ask_load_saved_game    r_1771_080C
+%define country_rating         r_1771_10E7
+%define set_managed_countries  r_1771_2D15
+%define run_stage              r_1771_76B1
+%define init_new_game          r_1771_9B85
+%define unit_2138_init         r_2138_0000
+%define allocate_arrays        r_2139_0000
+%define random_step            r_214B_0688
+%define random_1_to_n          r_214B_06B1
+%define random_is_one          r_214B_06D0
+%define random_coin_flip       r_214B_06FA
+%define get_mem_zeroed         r_214B_0A62
+%define draw_title_screen      r_214B_179C
+%define unit_214b_init         r_214B_206A
+%define crt_init               r_2382_0000
+%define system_init            r_23E4_0000
+%define system_halt            r_23E4_00D8
+%define set_load               r_23E4_0831
+%define set_union              r_23E4_0900
+%define set_store              r_23E4_08BF
+
+; Data-segment offsets (DS = 2581)
+manager_loop           equ 0x7B68   ; word: loop variable of the main program
+rng_word_ptr           equ 0xA978   ; far ptr to the random word
+dat_block_1            equ 0x9B68   ; far ptr, 0x810 bytes
+dat_block_2            equ 0x9B6C   ; far ptr, 0x8387 bytes
+dat_block_3            equ 0x9B70   ; far ptr, 0xBF5 bytes
+dat_block_4            equ 0x9B74   ; far ptr, 0x6DB bytes
+dat_block_5            equ 0x9B78   ; far ptr, 0x87 bytes
+countries              equ 0xA917   ; far ptr to 191-byte records, index 1..128
+players                equ 0xA91B   ; far ptr to 20-byte records
+team_table             equ 0xA91F   ; far ptr to 3-byte records; byte 0 of record 128+m is manager m's country
+game_state             equ 0xA923   ; far ptr; byte 0 is the number of managers
+game_block_A927        equ 0xA927   ; far ptr, purpose not established here
+game_block_A92B        equ 0xA92B   ; far ptr, purpose not established here
+game_block_A92F        equ 0xA92F   ; far ptr, purpose not established here
+game_block_A933        equ 0xA933   ; far ptr, purpose not established here
+game_block_A937        equ 0xA937   ; far ptr, purpose not established here
+game_block_A93B        equ 0xA93B   ; far ptr, purpose not established here
+game_block_A93F        equ 0xA93F   ; far ptr, purpose not established here
+set_const_695A         equ 0x695A   ; 32-byte set constant
+set_const_697A         equ 0x697A   ; 32-byte set constant
+set_union_A943         equ 0xA943   ; 32-byte set variable
+
+; Fields of the 191-byte country record
+COUNTRY_SIZE           equ 0xBF
+COUNTRY_GROUP_RANK     equ 0x2A   ; 1..32 inside its group of 32
+COUNTRY_WORLD_RANK     equ 0x2B   ; 1..128
+COUNTRY_GROUP          equ 0x2C   ; 1..4

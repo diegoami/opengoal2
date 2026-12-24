@@ -1,0 +1,87 @@
+# Executable structure, compiler and toolchain
+
+Each statement says where it comes from: **verified** (a command here reproduces it), **reused** (another repository's
+finding, not repeated here) or **inferred**.
+
+## The file
+
+| Item | Value | Basis |
+| --- | --- | --- |
+| Packed file | 92,391 bytes, MZ, LZEXE 0.91 (`LZ91` at 1Ch), entry 15F1:000E, stack 2DE7:0080, min/max alloc 1F19h/6990h | verified, `make unpack` |
+| Load image | 185,216 bytes, sha256 `9059cad0…` | verified: `unpack.py` and the file's own stub, run in Unicorn, give the same bytes |
+| Relocations | 1,916, image offsets 3h to 254A8h, all in code segments | verified: the packed table equals the words that differ between loads at 1000h and 2345h |
+| Entry | CS:IP = load+0000:0000, SS:SP = load+3052:4000, DS = ES = PSP | verified, stub run. The other registers hold stub leftovers (CX=4, DI=4000h, …) |
+| Stack | 4000h bytes above the global data | verified; equals Turbo Pascal's default 16K |
+| Data segment | 2581; `23E4:0000` loads it (`mov dx,2581 / mov ds,dx`). 31,600 bytes initialised, AD10h up to the stack | verified |
+| First calls | 23E4:0000, 2382:0000, 214B:206A, then 2139, 2138, 0791:F3F2 | verified, at two load segments |
+| Not recoverable | the pre-LZEXE min/max alloc, relocation order and header padding | LZEXE discards them. The build uses the packed allocations less the packer's growth word (7BFh/5236h) and normalised relocations |
+
+Hence two targets: the **unpacked reference** (sha256 `6fd8c5ef…`, the same file goal2-archaeology's independently written
+`unlzexe.py` produces), which `make verify` requires, and the **packed distribution file**, which is
+not reproduced. That would need LZEXE 0.91 itself or a matching compressor, plus the lost header fields.
+
+## Addresses
+
+`SSSS:OOOO` is a segment paragraph in the unrelocated image and an offset; image offset = SSSS·16 + OOOO. At run
+time add the load segment. File offset in `build/GOAL.EXE` = image offset + 2000h. DS offsets are relative to 2581.
+
+| Segment | Unit | Kind |
+| --- | --- | --- |
+| 0000 | main program | game |
+| 000E, 0791, 16D6, 1771, 214B | the author's units | game |
+| 2138, 2139 | units with only an initialisation part (empty; heap arrays) | game |
+| 235C, 2382, 23E4 | Dos, Crt, System | compiler run-time library |
+| 2581 | global data | data |
+
+The run-time boundary (117 routines) is reused from goal2-archaeology experiment E035 and agrees with what is seen here:
+start-up and `Runtime error` text in 23E4, BIOS video and keyboard calls in 2382, and INT 21h/Intr wrappers in 235C.
+
+## Conventions
+
+Verified over the 609 game routines: all but the main program begin `push bp / mov bp,sp` in the 89 E5 form, and 607 end with
+`mov sp,bp / pop bp`; the callee removes the arguments (`ret n` 269, `retf n` 211, no arguments 127); far calls
+between units, near within, with `push cs / call near` to a far routine of the same unit. Results are in AX (DX:AX), and a function's result goes
+through a local (`mov [bp-2],ax / mov ax,[bp-2]`). `random_step` loads DS for itself and restores it (tested). Arguments are pushed
+left to right (checked on `get_mem_zeroed(var p; size)` and `random_step(var w; n)`). String and set constants stand in the code segment before the routine that uses them. No 80186 or later instruction and no 8087
+instruction occurs; no stack-check call follows a prologue ({$S-}, inferred).
+
+## Compiler
+
+**Turbo Pascal 5.5.** Confidence: Turbo Pascal, very high (verified features above). Version 5.5, high, but reused.
+
+- Reused, goal2-archaeology `experiments/E035-tp-version` at 272639d4: probes compiled with 4.0, 5.0, 5.5, 6.0, 7.0 and 7.01; only 5.5's
+  System unit reproduces 23E4 (99.7 % of its instructions by skeleton, 5.0 next with 89.5 %, differing in GetMem, FreeMem, Pos
+  and Real arithmetic). It could not be repeated here: the compilers are on the owner's computer.
+- Verified here and consistent with it: the start-up saves 18 interrupt vectors (00 02 1B 23 24 34–3F 75), the table E035 found only
+  in 5.0 and 5.5.
+- Not established: which build of 5.5, and the exact compiler switches.
+- Inferred: 25 instructions in 214B (and 8 in 000E, not examined) use a 16-bit displacement where 8 bits suffice (`8B 8E 08 00`). That is what an
+  `inline(…/param/…)` statement emits, and 5.5 has no `asm` block, so those bodies were probably inline machine code.
+
+| Candidate | Decision |
+| --- | --- |
+| Turbo Pascal 5.5 | the matching compiler for R3 onward. Proprietary: supplied by the owner, run in DOSBox, never committed |
+| Turbo Pascal 4, 5.0, 6, 7 / Borland Pascal | excluded by E035's comparison |
+| Turbo C, Borland C++, Open Watcom, other C | excluded: length-prefixed strings, callee-cleaned stacks, 32-byte sets, 6-byte Reals and the unit start-up sequence are Turbo Pascal's |
+| Free Pascal | not a matching compiler (different code generator and run-time library). Possibly useful later as a syntax check |
+| NASM 2.16 | the assembler. It reproduces 53,787 of 57,509 instructions directly and the other 3,722 through macros that select the second register-register encoding |
+| TASM / MASM family | not needed; TASM is proprietary |
+| capstone 5.0.9 | decoder behind our own recursive descent; reassembly by NASM checks it |
+| Unicorn 2.1.4 | runs the stub and single routines |
+| Ghidra | not needed so far. goal2-archaeology already publishes a Ghidra view to consult |
+| DOSBox 0.74-3 | end-to-end runs |
+
+## What counts as what
+
+| Term | Meaning here |
+| --- | --- |
+| Raw inclusion | `incbin`; not used anywhere |
+| Byte directives | the data segment, set constants and unknown bytes in `build/gen`; counted as opaque in the inventory |
+| Disassembled | decoded and reached; `found_by` says how |
+| Reassemblable | the mnemonic text gives the original bytes back under NASM, proved per instruction in `make analyze` |
+| Manually understood assembly | `src/asm/`, committed, explained and named |
+| High-level recovered | Pascal that compiles; none yet |
+| Behaviourally verified | tested against an independent model or the original; `tests/` lists them |
+
+`unknown` bytes are not guessed at. Most are run-time library routines that nothing references, their numeric
+tables, and unreachable epilogues.
