@@ -1,21 +1,61 @@
-# Goal version 2 executable reference
+# opengoal2
 
-Recover compilable routines from the owner-supplied DOS executable, then compare their effects with the same build. This repository is independent of [goal2](https://github.com/diegoami/goal2) and [goal2-archaeology](https://github.com/diegoami/goal2-archaeology).
+A decompilation of *Goal (version 2)* (New Era Software, 1993): human-readable, compilable source recovered from
+the owner-supplied `GOAL.EXE`, and a reproducible build that reconstructs a working DOS executable from it. The
+method is that of matching decompilations and OpenRT3: the original is the oracle, and mixed builds stay
+runnable while recovered source replaces generated source.
 
-## First run
+[goal2-archaeology](https://github.com/diegoami/goal2-archaeology) documents the game's behaviour,
+[goal2](https://github.com/diegoami/goal2) and [goal2rust](https://github.com/diegoami/goal2rust) are modern
+implementations. This repository repeats none of that; it uses their findings as leads, with provenance.
 
-With Python 3.10+ and a private copy of GOAL.EXE, run from the root
+## State
 
-    python3 -m unittest -v
-    mkdir -p .cache
-    python3 unpack.py /private/GOAL.EXE .cache/image.bin
+`make mixed` builds the complete game from this repository and the user's own copy of Turbo Pascal 5.5, **without the original
+executable**. The result is an uncompressed `GOAL.EXE`, byte-identical to the unpacked original, that runs in DOSBox.
+Of its 185,216 image bytes
 
-Omit the output argument for verification only. Output creation refuses to overwrite a file. Use rclone copyto from a configured private Drive path if needed. Keep both inputs and generated images out of Git.
+- 12,395 are compiled from recovered Pascal (`src/pascal/`), 115 of the game's 609 routines: the main program, the utility unit 214B
+  (screens, prompts, keys, files, printing, sound, random numbers) and the help viewer 16D6 with their constants, two small units and the country rating;
+- 133,260 are the author's other units and 30,777 the rest of the data segment, still **generated assembly** (`src/units/`): reassembled,
+  not yet decompiled;
+- 8,784 are Borland's run-time library, linked from the user's `TURBO.TPL` and never committed.
 
-## R0 observations
+`make progress` prints the counts
+([inventory/progress.json](inventory/progress.json)).
 
-The MZ file has an LZ91 marker. The decoder produced 185,216 bytes before relocation. See target.json for both hashes and register pairs. The first three direct far calls at the recovered entry point target 23E4:0000, 2382:0000, 214B:206A relative to the load module. These are investigation leads. The image is neither a runnable EXE nor a relocated memory snapshot.
+## Use
 
-Use artifacts/known.json in goal2-archaeology. Both recorded sets match this executable. Compare one deterministic country or team table lookup against the original.
+Needs Python 3.10+, NASM 2.16 and DOSBox; `7zip mtools` for `make compiler`; `xvfb xdotool imagemagick` for `make play`.
 
-See [the roadmap](PLAN.md) and [first session](CLAUDE.md).
+    make bootstrap      # Python packages in .venv
+    make compiler ARCHIVE=tp55.7z   # Turbo Pascal 5.5 from your own copy (a free download from Borland)
+    make build          # build/GOAL.EXE from src/ and the compiler's library
+    make mixed          # the same with the recovered routines compiled from Pascal: build/MIXED.EXE
+    make test           # tests that need the compiler or the original are skipped without them
+
+With the original as well, to check and to extend the work:
+
+    make fetch          # the owner's Drive copy into .cache/original (or put your own GOAL.EXE and GOAL.DAT there)
+    make unpack         # image, relocations and entry state, checked against the original's own unpacking stub
+    make analyze        # disassembly into src/units and build/gen (private)
+    make verify         # against the original, by routine and as a whole
+    make play           # original and rebuilt in DOSBox with the same keys, screens compared
+    make play-shifted   # the same with every segment moved, to show that segment references are symbolic
+
+`python3 unpack.py GOAL.EXE [image.bin]` still decodes the image alone.
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `src/units/` | the author's units and the data segment as generated assembly; rewritten by `make analyze`, never edited |
+| `src/pascal/` | recovered Pascal; `recovered.tsv` lists what it stands for |
+| `src/asm/` | the same or further routines as hand-understood assembly; the first line of each names the range it replaces |
+| `src/include/` | macros, names and the MZ header |
+| `opengoal2/` | analysis and build tools |
+| `inventory/` | routines, names (reused, with their source) and measured progress |
+| `build/`, `.cache/` | private and generated; ignored |
+
+[PLAN.md](PLAN.md) is the roadmap, [docs/toolchain.md](docs/toolchain.md) the compiler evidence and the
+executable's structure, [CLAUDE.md](CLAUDE.md) the working rules.

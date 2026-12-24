@@ -1,0 +1,27 @@
+{
+  "0000_0000_main.asm": {
+    "start": 0,
+    "size": 213,
+    "sha256": "f61cdaae1fbb6d8985e09198ff836d7eeb1af2373b001df522b0c887d34d97eb"
+  },
+  "1771_10E7_country_rating.asm": {
+    "start": 100343,
+    "size": 100,
+    "sha256": "aaf4879e00e93221c441bf4003e66ee79f66da7b563d2e77c95b25b415d78714"
+  },
+  "2138_0000_unit.asm": {
+    "start": 136064,
+    "size": 7,
+    "sha256": "541f9f9a42dbefa6c27c98fab73cbde4d7f2e40434d8b4ab1928e1a572ce7eab"
+  },
+  "2139_0000_allocate.asm": {
+    "start": 136080,
+    "size": 277,
+    "sha256": "9d733df983e5be75854144b87b27053a33c8d1f2168e986faa3ec52fcba5cc26"
+  },
+  "214B_0688_random.asm": {
+    "start": 138040,
+    "size": 155,
+    "sha256": "b424c1168dc35d1c2093b7ba2bb34a339868fb2dbc6a1b0224918d457f2ef62c"
+  }
+}

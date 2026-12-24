@@ -1,0 +1,53 @@
+{
+  "schema": "opengoal2-progress/1",
+  "original_sha256": "a6928b0bb7cda0303ac8daf8690efc56ef1792dddaccb5c6f3d85af1f68d3664",
+  "load_image_bytes": 185216,
+  "bytes": {
+    "code_reached_from_entry": 140865,
+    "code_found_by_prologue_only": 1185,
+    "constants_in_code_segments": {
+      "strings": 7606,
+      "sets": 1440
+    },
+    "initialised_data_segment": 31600,
+    "segment_padding": 89,
+    "unknown_in_code_segments": 2431
+  },
+  "routines": {
+    "discovered": 726,
+    "runtime_units": 117,
+    "game_units": 609,
+    "named_from_archaeology": 671,
+    "in_hand_understood_assembly": 8,
+    "in_pascal_byte_matching": 115
+  },
+  "instructions": {
+    "disassembled": 57509,
+    "reassembled_from_mnemonics": 53787,
+    "reassembled_from_encoding_macros": 3722,
+    "emitted_as_bytes": 0
+  },
+  "relocations": {
+    "total": 1916,
+    "in_undecoded_bytes": 1
+  },
+  "source_origin_bytes": {
+    "committed_pascal_code_byte_matching": 11572,
+    "committed_pascal_constants_byte_matching": 823,
+    "committed_hand_understood_assembly_only": 0,
+    "committed_generated_assembly": 133260,
+    "committed_generated_data_segment": 30777,
+    "run_time_library_from_the_users_compiler": 8784
+  },
+  "opaque_bytes": {
+    "note": "bytes emitted as byte or word directives, contents not understood; no incbin is used",
+    "initialised_data_segment": 30777,
+    "unknown_in_code_segments": 2431,
+    "instructions_as_bytes": 0
+  },
+  "not_recovered_mz_fields": [
+    "min_alloc",
+    "max_alloc",
+    "original relocation order and header padding"
+  ]
+}

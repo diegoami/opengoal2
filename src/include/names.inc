@@ -1,0 +1,107 @@
+; Names used by the committed sources. Routine names start from goal2-archaeology's annotations at 272639d4
+; (static/goal-exe/annotations/); the committed file that uses a name states what was checked here.
+%define main_menu_loop         r_000E_7439
+%define announce_stage         r_000E_60CB
+%define welcome_new_manager    r_000E_68A4
+%define unit_0791_init         r_0791_F3F2
+%define ask_load_saved_game    r_1771_080C
+%define country_rating         r_1771_10E7
+%define set_managed_countries  r_1771_2D15
+%define run_stage              r_1771_76B1
+%define init_new_game          r_1771_9B85
+%define unit_2138_init         r_2138_0000
+%define allocate_arrays        r_2139_0000
+%define random_step            r_214B_0688
+%define random_1_to_n          r_214B_06B1
+%define random_is_one          r_214B_06D0
+%define random_coin_flip       r_214B_06FA
+%define get_mem_zeroed         r_214B_0A62
+%define draw_title_screen      r_214B_179C
+%define unit_214b_init         r_214B_206A
+%define crt_init               r_2382_0000
+%define system_init            r_23E4_0000
+%define system_halt            r_23E4_00D8
+%define set_load               r_23E4_0831
+%define set_union              r_23E4_0900
+%define set_store              r_23E4_08BF
+
+; Data-segment offsets (DS = 2581)
+manager_loop           equ 0x7B68   ; word: loop variable of the main program
+dat_block_1            equ 0x9B68   ; far ptr, 0x810 bytes
+dat_block_2            equ 0x9B6C   ; far ptr, 0x8387 bytes
+dat_block_3            equ 0x9B70   ; far ptr, 0xBF5 bytes
+dat_block_4            equ 0x9B74   ; far ptr, 0x6DB bytes
+dat_block_5            equ 0x9B78   ; far ptr, 0x87 bytes
+countries              equ 0xA917   ; far ptr to 191-byte records, index 1..128
+players                equ 0xA91B   ; far ptr to 20-byte records
+team_table             equ 0xA91F   ; far ptr to 3-byte records; byte 0 of record 128+m is manager m's country
+game_state             equ 0xA923   ; far ptr; byte 0 is the number of managers
+game_block_A927        equ 0xA927   ; far ptr, purpose not established here
+game_block_A92B        equ 0xA92B   ; far ptr, purpose not established here
+game_block_A92F        equ 0xA92F   ; far ptr, purpose not established here
+game_block_A933        equ 0xA933   ; far ptr, purpose not established here
+game_block_A937        equ 0xA937   ; far ptr, purpose not established here
+game_block_A93B        equ 0xA93B   ; far ptr, purpose not established here
+game_block_A93F        equ 0xA93F   ; far ptr, purpose not established here
+set_const_695A         equ 0x695A   ; 32-byte set constant
+set_const_697A         equ 0x697A   ; 32-byte set constant
+set_union_A943         equ 0xA943   ; 32-byte set variable
+
+; Globals of unit 214B (declared and explained in src/pascal/u214b.pas)
+message_attr           equ 0x7922
+highlight_attr         equ 0x7923
+alert_attr             equ 0x7924
+cursor_keys            equ 0x7926
+yes_no_keys            equ 0x7946
+tempo                  equ 0x7966
+transpose              equ 0x7968
+blank_screen           equ 0x796A
+blank_row              equ 0x79A4
+key_pushed             equ 0x79AE
+printer_errors         equ 0x79B0
+crlf                   equ 0x79D0
+edit_help              equ 0x79D2
+insert_mode            equ 0x7A24
+goodbye_screen         equ 0x7A26
+wait_screen            equ 0x7AEC
+monochrome             equ 0xA964
+dos_error              equ 0xA965
+bytes_read             equ 0xA967
+screen                 equ 0xA96A
+back_screen            equ 0xA96E
+spare_screen           equ 0xA972
+key                    equ 0xA976
+last_key               equ 0xA977
+rng_word_ptr           equ 0xA978
+unused_A97C            equ 0xA97C
+muted                  equ 0xA9FC
+year                   equ 0xA9FD
+delay_count            equ 0xA9FF
+
+; Globals of unit 16D6 (src/pascal/u16d6.pas)
+line_end               equ 0x0AEC
+top_line               equ 0x0AEE
+top_offset             equ 0x0AF0
+row                    equ 0x0AF2
+column                 equ 0x0AF3
+status_line            equ 0x0AF4
+ask_word_line          equ 0x0B50
+found_line             equ 0x0B9A
+not_found_line         equ 0x0BD4
+search_text            equ 0x0C04
+buffer                 equ 0x99B0
+size                   equ 0x99B4
+line_count             equ 0x99B6
+unused_99B8            equ 0x99B8
+draw_row               equ 0x99BA
+help_file              equ 0x99BB
+
+; Fields of the 191-byte country record
+COUNTRY_SIZE           equ 0xBF
+COUNTRY_GROUP_RANK     equ 0x2A   ; 1..32 inside its group of 32
+COUNTRY_WORLD_RANK     equ 0x2B   ; 1..128
+COUNTRY_GROUP          equ 0x2C   ; 1..4
+
+; Global data of the run-time library, as the compiler's linker lays it out
+library_constants      equ 0x7B2C   ; System's typed constants, from OVRCODELIST
+library_variables      equ 0xAAA6   ; the variables of Dos, Crt and System, from DOSERROR
