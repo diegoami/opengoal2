@@ -78,6 +78,24 @@ muted                  equ 0xA9FC
 year                   equ 0xA9FD
 delay_count            equ 0xA9FF
 
+; Globals of unit 16D6 (src/pascal/u16d6.pas)
+line_end               equ 0x0AEC
+top_line               equ 0x0AEE
+top_offset             equ 0x0AF0
+row                    equ 0x0AF2
+column                 equ 0x0AF3
+status_line            equ 0x0AF4
+ask_word_line          equ 0x0B50
+found_line             equ 0x0B9A
+not_found_line         equ 0x0BD4
+search_text            equ 0x0C04
+buffer                 equ 0x99B0
+size                   equ 0x99B4
+line_count             equ 0x99B6
+unused_99B8            equ 0x99B8
+draw_row               equ 0x99BA
+help_file              equ 0x99BB
+
 ; Fields of the 191-byte country record
 COUNTRY_SIZE           equ 0xBF
 COUNTRY_GROUP_RANK     equ 0x2A   ; 1..32 inside its group of 32

@@ -1,6 +1,6 @@
 { Goal (version 2): the main program. }
 program goal;
-uses crt, dos, u214b, u2139, u2138, u1771, u0791, u000e, globals;
+uses crt, dos, u214b, u2139, u2138, u1771, u16d6, u0791, u000e, globals;
 begin
   if not ask_load_saved_game then
   begin

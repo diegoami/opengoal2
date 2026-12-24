@@ -156,11 +156,18 @@ class Names:
         self.a = a
         self.routines, self.data_names = known_names()
         self.library = json.loads(LIBRARY.read_text())
+        self.sizes = curated.recorded(curated.UNIT_RECORD)
         self.starts = {v: k for k, v in a.symbols.items()}
         self.bases = sorted((v - a.data, k) for k, v in a.symbols.items() if v >= a.data)
         self.unit_starts = {v[0]: k for k, v in a.segments.items()}
 
     def call(self, target: int) -> str:
+        for where, kind, symbol in manifest():       # a complete unit has every routine at its original offset
+            if kind == "unit" and symbol in self.a.segments:
+                start, size = self.a.segments[symbol]
+                whole = (size + 15) // 16 * 16 == self.sizes[f"seg_{where[:4]}.asm"]["size"]    # not reduced by the linker
+                if whole and start <= target < start + size:
+                    return f"r_{where[:4]}_{target - start:04X}"
         name = self.starts.get(target)
         if name in self.routines:
             return self.routines[name]
@@ -258,9 +265,11 @@ def build() -> list[Compiled]:
     for _, kind, s in rows:
         if kind == "unit" and s != "GOAL":
             kept += public_symbols(sources[s.lower() + ".pas"])
-    sources["keep.pas"] = (f"program keep;\nuses {units};\nvar p: pointer;\nbegin\n"
+    sources["keep.pas"] = (f"program keep;\nuses {units};\n"
+                           "{$IFDEF PADKEEP} const pad: string[201] = ''; {$ENDIF}\n"      # laid out before every unit
+                           "var p: pointer;\nbegin\n{$IFDEF PADKEEP} p := @pad; {$ENDIF}\n"
                            + "".join(f"  p := @{s};\n" for s in kept) + "end.\n")
-    built = compile_programs(sources, [("KEEP", "K0", ""), ("GOAL", "G0", ""), ("KEEP", "K1", "/DPAD"), ("GOAL", "G1", "/DPAD")])
+    built = compile_programs(sources, [("KEEP", "K0", ""), ("GOAL", "G0", ""), ("KEEP", "K1", "/DPADKEEP"), ("GOAL", "G1", "/DPAD")])
     linked = {k: Linked.read(*v) for k, v in built.items()}
     known = [(int(r["address"][:4], 16), int(r["address"][5:], 16)) for r in progress.read_routines()]
     pieces = curated.recorded(curated.UNIT_RECORD)
