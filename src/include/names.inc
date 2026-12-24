@@ -40,8 +40,8 @@ pool        equ 0xA927   ; far ptr, purpose not established here
 fixtures        equ 0xA92B   ; far ptr, purpose not established here
 country_fixtures        equ 0xA92F   ; far ptr, purpose not established here
 group_tables        equ 0xA933   ; far ptr, purpose not established here
-game_block_A937        equ 0xA937   ; far ptr, purpose not established here
-game_block_A93B        equ 0xA93B   ; far ptr, purpose not established here
+honours                equ 0xA937   ; far ptr, purpose not established here
+records                equ 0xA93B   ; far ptr, purpose not established here
 scorers        equ 0xA93F   ; far ptr, purpose not established here
 set_const_695A         equ 0x695A   ; 32-byte set constant
 set_const_697A         equ 0x697A   ; 32-byte set constant
@@ -75,7 +75,7 @@ last_key               equ 0xA977
 rng_word_ptr           equ 0xA978
 unused_A97C            equ 0xA97C
 muted                  equ 0xA9FC
-year                   equ 0xA9FD
+this_year                   equ 0xA9FD
 delay_count            equ 0xA9FF
 
 ; Globals of unit 16D6 (src/pascal/u16d6.pas)
@@ -95,6 +95,17 @@ line_count             equ 0x99B6
 unused_99B8            equ 0x99B8
 draw_row               equ 0x99BA
 help_file              equ 0x99BB
+
+order                  equ 0x9B56
+start_tactics          equ 0x9B7C
+world_order            equ 0x9BFD
+continent_order        equ 0x9C7E
+draw_order             equ 0x9CFF
+strip                  equ 0x9D80
+start_position         equ 0x9F03
+playing                equ 0x9B34
+substitutes            equ 0x9B3A
+marking                equ 0x9A40
 
 ; Globals of units not recovered yet, used by unit 000E
 managers_fixture       equ 0x9B43
@@ -121,6 +132,82 @@ menu_line              equ 0x00B0
 menu_row               equ 0x00B2
 menu_width             equ 0x00B8
 
+game_changed           equ 0x0C1A
+squad_line             equ 0x0C1B
+in_match               equ 0x0C1E
+match_begun            equ 0x0C1F
+transfer_name          equ 0x0C22
+initial_letters        equ 0x0C38
+manager_count          equ 0x0C4E
+count_column           equ 0x0C50
+saved_name             equ 0x0C72
+file_line              equ 0x0D02
+file_top               equ 0x0D04
+melody                 equ 0x0D06
+line_of_position       equ 0x0D4E
+class_of_position      equ 0x0D5C
+dashes                 equ 0x0D6A
+dash_colour            equ 0x0D7A
+role_of_position       equ 0x0D7C
+strip_column           equ 0x0D8A
+tactic_line            equ 0x0D8E
+tactic_row             equ 0x0D90
+usable_colour          equ 0x0D92
+reached_row            equ 0x0DA2
+reached_column         equ 0x0DA4
+best_column            equ 0x0DA8
+best_row               equ 0x0DAA
+run_shift              equ 0x0DAD
+run_column             equ 0x0DAF
+cup_letter             equ 0x0DB2
+list_top               equ 0x0DB4
+list_line              equ 0x0DB6
+difficulty             equ 0x0DB7
+base_height            equ 0x0E46
+extra_height           equ 0x0E54
+foot_table             equ 0x0E60
+foot_row               equ 0x0E7C
+peak_base              equ 0x0E80
+fitness_base           equ 0x0E82
+fitness_cap            equ 0x0E84
+stars                  equ 0x0E86
+marking_name           equ 0x0E90
+keeper_option_1        equ 0x0EA6
+keeper_option_2        equ 0x0EC6
+mark_table             equ 0x0EE6
+foot_name              equ 0x0F2C
+own_tactic_line        equ 0x0F38
+sort_from              equ 0x0F3A
+sort_to                equ 0x0F3C
+table_kinds            equ 0x0F3E
+stage_name             equ 0x0F5E
+stage_name_row         equ 0x0F74
+draw_slots             equ 0x0F76
+round_pairs            equ 0x0F86
+friendly_group         equ 0x108E
+single_round           equ 0x10BE
+finals_slots           equ 0x10CA
+finals_order           equ 0x10DA
+order_start            equ 0x10FA
+final_places           equ 0x10FE
+player_age             equ 0x118A
+pool_age               equ 0x118C
+first_stage            equ 0x118E
+tactic_name            equ 0x6AC0
+tactic_order           equ 0x6BC0
+name_colour            equ 0x699A
+position_glyph         equ 0x69A8
+status_label           equ 0x7884
+skill_label            equ 0x7894
+morale_label           equ 0x78A3
+hardness_label         equ 0x78C4
+fitness_label          equ 0x78D5
+energy_label           equ 0x78F6
+leadership_label       equ 0x7917
+skill_curve            equ 0x6DD9
+skill_order            equ 0x6D26
+descriptor             equ 0x6EB4
+step                   equ 0x7920
 ; Fields of the 191-byte country record
 COUNTRY_SIZE           equ 0xBF
 COUNTRY_GROUP_RANK     equ 0x2A   ; 1..32 inside its group of 32

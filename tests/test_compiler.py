@@ -32,7 +32,7 @@ class Compiler(unittest.TestCase):
             self.assertNotEqual(text, other)
             unit.write_text(other)
             with mock.patch.object(pascal, "SOURCES", changed), mock.patch.object(pascal, "OUT", Path(folder, "out")):
-                self.assertEqual([a for a, ok in pascal.check(pascal.build()) if not ok], ["1771:10E7"])
+                self.assertEqual([a for a, ok in pascal.check(pascal.build()) if not ok], ["1771:0000"])
 
 
 if __name__ == "__main__":

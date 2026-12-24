@@ -17,8 +17,8 @@ begin
   get_mem_zeroed(fixtures, $4B48);
   get_mem_zeroed(country_fixtures, $2448);
   get_mem_zeroed(group_tables, $1C00);
-  get_mem_zeroed(game_block_A937, $348);
-  get_mem_zeroed(game_block_A93B, $348);
+  get_mem_zeroed(honours, $348);
+  get_mem_zeroed(records, $348);
   get_mem_zeroed(scorers, $1E0);
   set_union_A943 := set_const_695A + set_const_697A;
 end.

@@ -83,13 +83,13 @@ allocate_arrays:
         mov ax, 0x1c00
         push ax
         callf 214B, get_mem_zeroed
-        mov di, game_block_A937
+        mov di, honours
         push ds
         push di
         mov ax, 0x348
         push ax
         callf 214B, get_mem_zeroed
-        mov di, game_block_A93B
+        mov di, records
         push ds
         push di
         mov ax, 0x348

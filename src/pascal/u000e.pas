@@ -315,7 +315,7 @@ var
   begin
     with countries^[country] do
       if (game_state^.years < 2) or (match.kind = 1) or stage_uses_finals_table
-          and (game_state^.group_of[manager - 128] <> 0) or (unbeaten.current[2] > 0) then
+          and (game_state^.group_of[manager - 128] <> 0) or (unbeaten[1, 2] > 0) then
         manager_standing := 0
       else
         manager_standing := team_table^[manager].standing;
@@ -518,8 +518,8 @@ var
             else
               case manager_standing of
                 -6:
-                  if winless.current[2] > 3 then
-                    left_paper(number_to_string(winless.current[2]), 'GAMES', 'WITHOUT A WIN')
+                  if winless[1, 2] > 3 then
+                    left_paper(number_to_string(winless[1, 2]), 'GAMES', 'WITHOUT A WIN')
                   else
                     left_paper(manager_name, 'IS LUCKY TO', 'KEEP HIS JOB');
                 -7:
@@ -673,7 +673,7 @@ var
               right_paper(manager_name + ' TAKES', own_name, 'TO THE FINAL');
           else
             if not recommend_from_pool then
-              case winning.current[2] of
+              case winning[1, 2] of
                 1:
                   case random_1_to_n(4) of
                     1:
@@ -715,11 +715,11 @@ var
                   6:
                     right_paper('WE LOVE YOU', manager_name, '');
                   7..9:
-                    right_paper(number_to_string(winning.current[2]) + ' WINS', 'IT JUST GOES ON!', '');
+                    right_paper(number_to_string(winning[1, 2]) + ' WINS', 'IT JUST GOES ON!', '');
                   10..13:
-                    right_paper(number_to_string(winning.current[2]) + ' CONSECUTIVE', 'WINS CANNOT', 'BE BAD');
+                    right_paper(number_to_string(winning[1, 2]) + ' CONSECUTIVE', 'WINS CANNOT', 'BE BAD');
                 else
-                  right_paper(number_to_string(winning.current[2]) + ' GLORIOUS WINS!', 'THANK YOU ' + manager_name,
+                  right_paper(number_to_string(winning[1, 2]) + ' GLORIOUS WINS!', 'THANK YOU ' + manager_name,
                       '');
                 end;
               end;
@@ -1392,8 +1392,8 @@ var
     game_state^.retired[manager_index] := true;
     if announce then
       report_retirement(retired_player);
-    forget_player(retired_player, manager_index, 1);
-    forget_player(retired_player, manager_index, 0);
+    count_honours(retired_player, manager_index, 1);
+    count_honours(retired_player, manager_index, 0);
     replacement := find_free_player;
     if in_pool then
       pool^[i] := replacement
@@ -2064,7 +2064,7 @@ begin
         #161, #162:
           view_saved_goal;
         #165:
-          view_match_summary;
+          save_game;
         #168:
           ask_quit;
       end;

@@ -13,7 +13,7 @@ from .exe import ROOT
 word20 = ((2, 1, 20),)
 RECORDS = {
     "country": [(0, "squad", "word", word20), (0x2A, "group_rank", "byte", ()), (0x2B, "world_rank", "byte", ()),
-                (0x2C, "group", "byte", ()), (0x2D, "tactics", "byte", ()), (0x2E, "manager", "byte", ()),
+                (0x2C, "group", "byte", ()), (0x2D, "team_tactics", "byte", ()), (0x2E, "manager", "byte", ()),
                 (0x2F, "points", "word", ()), (0xA7, "winning", "streak", ()), (0xAD, "losing", "streak", ()),
                 (0xB3, "winless", "streak", ()), (0xB9, "unbeaten", "streak", ())],
     "streak": [(0, "longest", "byte", ((1, 0, 3),)), (3, "current", "byte", ((1, 0, 3),))],
