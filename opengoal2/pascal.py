@@ -199,8 +199,8 @@ class Names:
             base, name = min(b for b in self.bases if b[0] > value)
         if name in self.data_names:
             return f"{self.data_names[name]} + ({value - base})"
-        if name.startswith("PACKED_"):                  # a screen of a unit not recovered yet, named by its offset
-            return f"0x{name[7:]} + {value - base}"
+        if m := re.fullmatch(r"(?:PACKED|G)_([0-9A-F]{4})", name):     # data not named yet, called by its offset
+            return f"0x{m[1]} + {value - base}"
         if value >= constants and base <= self.a.symbols["TEST8087"] - self.a.data:
             return f"library_constants + {value - constants}"
         raise SystemExit(f"no address in names.inc for the data symbol {name}")

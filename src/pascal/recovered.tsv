@@ -2,7 +2,7 @@
 # unit: a whole code segment; routine: one routine of a unit not yet complete; data: typed constants from the symbol on
 0000:0000	unit	GOAL
 16D6:0000	unit	U16D6
-1771:10E7	routine	COUNTRY_RATING
+1771:0000	unit	U1771
 2138:0000	unit	U2138
 2139:0000	unit	U2139
 214B:0000	unit	U214B
@@ -10,3 +10,4 @@
 2581:7922-7B2C	data	MESSAGE_ATTR
 000E:0000	unit	U000E
 2581:0002-00BE	data	TUNE
+2581:0C1A-1190	data	GAME_CHANGED

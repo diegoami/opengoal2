@@ -93,7 +93,7 @@ var
   rng_word_ptr: word_ptr;
   unused_A97C: array[0..127] of byte;
   muted: boolean;
-  year: word;
+  this_year: word;
   delay_count: longint;             { turns of the counting loop in a millisecond }
 
 procedure fill_words(var dest; count, value: word);
@@ -1149,7 +1149,7 @@ procedure read_date;
 var
   month, day, weekday: word;
 begin
-  getdate(year, month, day, weekday);
+  getdate(this_year, month, day, weekday);
 end;
 
 { Adds delta to v; past high it goes on from low, and the reverse. }

@@ -4,39 +4,21 @@ unit globals;
 interface
 uses u214b;
 type
+  string10 = string[10];
   string12 = string[12];
   string14 = string[14];
   string15 = string[15];
   string20 = string[20];
+  tone = record
+    octave, pitch, length: byte;
+  end;
   note = record
     pitch, length: byte;
   end;
-  streak_record = record                       { matches in a row: away or neutral, at home, in all }
-    longest, current: array[0..2] of byte;
-  end;
-  country_record = record                      { 191 bytes }
-    squad: array[1..20] of word;               { player numbers }
-    unknown_28: array[$28..$29] of byte;
-    group_rank: byte;                          { +2A: 1..32 on its continent }
-    world_rank: byte;                          { +2B: 1..128 }
-    group: byte;                               { +2C: the continent, 1..4 }
-    tactics: byte;
-    manager: byte;                             { +2E: 128 + the manager's number, or the country's own number }
-    points: word;
-    unknown_31: array[$31..$A6] of byte;
-    winning, losing: streak_record;            { +A7 }
-    winless, unbeaten: streak_record;
-  end;
-  player_record = record                       { 20 bytes }
-    country, age, peak_age, rating, ability, profile, position, club_position: byte;
-    caps, goals: word;
-    morale, fitness, energy, tactics, status, scored: byte;
-    performance: word;
-  end;
-  team_record = record                         { indexed by country_record.manager }
-    country: byte;
-    skill: byte;
-    standing: shortint;
+  streak = array[0..1, 0..2] of byte;          { the longest and the current one; away or neutral, at home, in all }
+  season_record = record
+    kind: byte;                                { the best match reached }
+    won, drawn, lost, goals_for, goals_against: byte;
   end;
   fixture_record = record                      { 8 bytes }
     score: array[0..1] of byte;                { 254: to be played, watched if possible; 255: to be played as a result only }
@@ -44,11 +26,39 @@ type
     winner: shortint;                          { 0 or 1, 2 for a draw }
     team: array[0..1] of word;
   end;
+  country_record = record                      { 191 bytes }
+    squad: array[1..20] of word;               { player numbers }
+    last_group_rank, last_world_rank: byte;
+    group_rank: byte;                          { +2A: 1..32 on its continent }
+    world_rank: byte;                          { +2B: 1..128 }
+    group: byte;                               { +2C: the continent, 1..4 }
+    team_tactics: byte;
+    manager: byte;                             { +2E: 128 + the manager's number, or the country's own number }
+    points: word;
+    unknown_31: array[$31..$32] of byte;
+    reached: array[0..1, 1..4] of byte;
+    season: array[1..10] of season_record;     { the latest first }
+    best: array[0..1, 0..2] of fixture_record; { the heaviest defeats and the highest wins }
+    winning, losing, winless, unbeaten: streak;
+  end;
+  player_record = record                       { 20 bytes }
+    country, age, peak_age, rating, ability, profile, position, club_position: byte;
+    caps, goals: word;
+    morale, fitness: shortint;
+    energy: shortint;                          { 0: injured }
+    tactics, status, scored: byte;
+    performance: word;
+  end;
+  team_record = record                         { indexed by country_record.manager }
+    country: byte;
+    skill: byte;
+    standing: shortint;
+  end;
   standing_record = record                     { 8 bytes }
     country: word;
-    count: array[1..6] of byte;
+    won, drawn, lost, goals_for, goals_against, total: byte;
   end;
-  group_record = record                        { 56 bytes }
+  group_table_record = record                        { 56 bytes }
     place: array[1..4] of standing_record;
     fixture: array[1..12] of word;
   end;
@@ -58,6 +68,11 @@ type
     goals: word;
     player: word;
   end;
+  honour_record = record                       { 14 bytes }
+    initial: char;
+    name: string[10];
+    count: word;
+  end;
   state_record = record                        { 270 bytes }
     managers: byte;                            { 1..6 }
     turn: byte;                                { the manager who is playing now }
@@ -66,7 +81,7 @@ type
     advised: array[1..6] of boolean;
     best_place: array[0..1, 1..6] of byte;     { the highest kind of match reached }
     next_fixture, fixture_end: word;
-    unknown_2A: array[$2A..$2D] of byte;
+    knockout, playoff: word;                   { the first fixtures of these rounds }
     host: array[1..4] of word;                 { of the continental finals }
     world_host: word;
     years, year: word;
@@ -79,7 +94,7 @@ type
     called_up: array[1..6] of boolean;
     gone: array[1..6] of boolean;
     retired: array[1..6] of boolean;
-    unknown_54: array[$54..$6B] of byte;
+    pool_top, pool_line: array[1..6] of word;
     goal_file, summary_file: string[80];
   end;
   number_set = set of byte;
@@ -92,7 +107,12 @@ type
   pool_array = array[0..480] of word;
   fixture_array = array[1..2409] of fixture_record;
   country_fixture_array = array[0..128, 1..36] of word;
-  group_array = array[0..1, 0..1, 1..4, 1..8] of group_record;
+  group_array = array[0..1, 0..1, 1..4, 1..8] of group_table_record;
+  honour_table = array[1..6, 1..10] of honour_record;
+  honour_table_ptr = ^honour_table;
+  manager_names_array = array[0..134] of string[12];
+  manager_initials_array = array[0..134] of char;
+  order_array = array[0..128] of byte;
   scorer_array = array[1..5, 1..6] of scorer_record;
 const
 {$IFDEF PAD}
@@ -105,8 +125,8 @@ var
   country_names: ^names_array;
   player_names: ^player_names_array;
   initials: ^initials_array;
-  manager_names: pointer;
-  manager_initials: pointer;
+  manager_names: ^manager_names_array;
+  manager_initials: ^manager_initials_array;
   countries: ^country_array;
   players: ^player_array;
   team_table: ^team_array;
@@ -115,7 +135,8 @@ var
   fixtures: ^fixture_array;
   country_fixtures: ^country_fixture_array;
   group_tables: ^group_array;                  { World Cup or not, finals or not, continent, group }
-  game_block_A937, game_block_A93B: pointer;
+  honours: honour_table_ptr;                      { by manager: the players with the most caps, and the most goals }
+  records: honour_table_ptr;
   scorers: ^scorer_array;                      { by continent, 5 for the World Cup }
   set_union_A943: number_set;
   managers_fixture: word;
@@ -135,5 +156,116 @@ var
   packed_142A, packed_14A6, packed_19D6, packed_1AF6, packed_2050, packed_207E, packed_20AC, packed_25CC: byte;
   packed_26F2, packed_4ED8, packed_5788, packed_5796, packed_591E, packed_5ABA, packed_5B94, packed_5C0C: byte;
   packed_5F32, packed_649A: byte;
+  order: ^order_array;                         { the ranking shown or sorted: world_order or continent_order }
+  gap_7: array[1..64] of byte;
+  playing: array[0..1] of word;                { the countries of the match }
+  substitutes: array[0..1] of byte;            { left in the match }
+  gap_8: array[1..64] of byte;
+  marking: array[0..1, 1..20] of word;         { by side and squad place: the opponent to mark, a player number }
+  gap_4: array[1..64] of byte;
+  start_tactics: array[0..128] of byte;
+  world_order: array[0..128] of byte;
+  continent_order: array[0..128] of byte;      { four continents of 32 }
+  draw_order: array[0..128] of byte;
+  gap_5: array[1..32] of byte;
+  strip: array[0..128, 1..3] of byte;          { colours }
+  gap_6: array[1..32] of byte;
+  start_position: array[0..128, 1..20] of byte;
+{ -- named -- }
+  gap_6AC0: array[1..32] of byte;
+  tactic_name: array[1..8, 0..1] of string[15];
+  gap_6EB4: array[1..16] of byte;
+  descriptor: array[0..153] of string[15];
+  gap_6BC0: array[1..16] of byte;
+  tactic_order: array[1..8] of byte;
+  gap_699A: array[1..16] of byte;
+  name_colour: array[0..13] of byte;
+  gap_69A8: array[1..16] of byte;
+  position_glyph: array[0..13] of char;
+  gap_7884: array[1..16] of byte;
+  status_label: array[0..15] of byte;
+  gap_7894: array[1..16] of byte;
+  skill_label: array[0..15] of byte;
+  gap_78A3: array[1..16] of byte;
+  morale_label: array[0..32] of byte;
+  gap_78C4: array[1..16] of byte;
+  hardness_label: array[0..16] of byte;
+  gap_78D5: array[1..16] of byte;
+  fitness_label: array[0..32] of byte;
+  gap_78F6: array[1..16] of byte;
+  energy_label: array[0..32] of byte;
+  gap_7917: array[1..16] of byte;
+  leadership_label: array[0..7] of byte;
+  gap_6DD9: array[1..16] of byte;
+  skill_curve: array[1..16, 0..11] of byte;
+  gap_6D26: array[1..16] of byte;
+  skill_order: array[0..13, 1..12] of byte;
+  gap_7920: array[1..16] of byte;
+  step: array[0..1] of shortint;
+  gap_9B45: array[1..16] of byte;
+  line_strength: array[0..3, 0..1] of integer;
+  gap_9B55: array[1..16] of byte;
+  lineup_changed: byte;
+  gap_9B5A: array[1..16] of byte;
+  mean_morale: word;
+  gap_9B5C: array[1..16] of byte;
+  mean_fitness: word;
+  gap_9B5E: array[1..16] of byte;
+  mean_hardness: word;
+  gap_9B60: array[1..16] of byte;
+  mean_energy: word;
+  gap_9B62: array[1..16] of byte;
+  mean_age: word;
+  gap_9B64: array[1..16] of byte;
+  mean_caps: word;
+  gap_9B66: array[1..16] of byte;
+  chosen_country: word;
+  gap_1296: array[1..112] of byte;
+  packed_continent: array[1..4] of string[100];
+{ -- unnamed data -- }
+  packed_1190: byte;
+  packed_1230: byte;
+  packed_14F4: byte;
+  packed_15A4: byte;
+  packed_1704: byte;
+  packed_1726: byte;
+  packed_1766: byte;
+  packed_17A8: byte;
+  packed_189C: byte;
+  packed_18E6: byte;
+  packed_1ABC: byte;
+  packed_1B0E: byte;
+  packed_1D3A: byte;
+  packed_1E0C: byte;
+  packed_1FF2: byte;
+  packed_2020: byte;
+  packed_23CC: byte;
+  packed_268A: byte;
+  packed_269C: byte;
+  packed_27FC: byte;
+  packed_280E: byte;
+  packed_28D4: byte;
+  packed_29D2: byte;
+  packed_2C02: byte;
+  packed_2C68: byte;
+  packed_2D3C: byte;
+  packed_2D5A: byte;
+  packed_2D7A: byte;
+  packed_2DE4: byte;
+  packed_2E0C: byte;
+  packed_2E36: byte;
+  packed_2EF4: byte;
+  packed_3308: byte;
+  packed_351E: byte;
+  packed_36F2: byte;
+  packed_386E: byte;
+  packed_3BD8: byte;
+  packed_46C6: byte;
+  packed_47CC: byte;
+  packed_486E: byte;
+  packed_4BBE: byte;
+  packed_57F0: byte;
+  packed_5A1A: byte;
+  packed_5F66: byte;
 implementation
 end.
