@@ -1,0 +1,5 @@
+Read README.md, target.json and PLAN.md. Read [issue #1](https://github.com/diegoami/opengoal2/issues/1) and start a branch for R0. Use the existing rclone configuration to copy only the matching executable from private Drive to .cache/ if needed. Never print credentials or change Drive files. Verify the owner-supplied GOAL.EXE via unpack.py. Never commit game bytes, saves, raw dumps or credentials. Read existing archaeology as leads only.
+
+Use artifacts/known.json in goal2-archaeology. Both recorded sets match this executable. Compare one deterministic country or team table lookup against the original.
+
+Independently verify the decoded image and implement relocation recovery. Document segment conventions and validate the three startup edges. Locate a bounded game routine and record its candidate address and inputs for R3. Leave translation for the later issues. Preserve integer widths, flag effects and side effects. Keep unknowns explicit. No gameplay improvements. If the private input is absent, limit work to synthetic tests and identify the missing check. Run tests and open a PR with exact reproduction commands. Do not merge or tag.
