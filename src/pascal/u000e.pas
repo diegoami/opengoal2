@@ -1783,7 +1783,7 @@ var
           reset_team_tactics(team[side]);
         if watched then
         begin
-          draw_score(back_screen);
+          draw_score(screen_holder(back_screen));
           unpack_to(packed_25CC, back_screen);
           unpack_to(packed_14A6, back_screen);
           screen^ := back_screen^;

@@ -1,17 +1,1 @@
 # Routines of units not recovered yet that recovered code calls: address, the name of the stub in src/pascal
-0791:0712	draw_score
-0791:112C	view_saved_goal
-0791:B602	credit_silent_match_scorers
-0791:B6CC	add_manager_delta
-0791:B71C	fixture_confidence_delta
-0791:B7FA	update_fixture_player_state
-0791:BB2F	prepare_unplayed_match
-0791:BC5D	reset_team_tactics
-0791:D050	update_country_match_records
-0791:D47E	quick_result_silent
-0791:DAF8	next_fixture_is_tour
-0791:DB38	on_tour
-0791:E44F	select_team_screen
-0791:E80D	ask_watch_match
-0791:E929	show_updated_group_tables
-0791:F1F6	run_match

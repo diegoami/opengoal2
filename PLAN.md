@@ -46,12 +46,12 @@ byte-identical to the unpacked reference ([docs/toolchain.md](docs/toolchain.md)
 ## R4: Simulation and management routines
 - The units 214B, 16D6, 1771, 000E and 0791 are recovered in Pascal, smallest and least dependent first. Each stays matching or is
   listed with its difference and a differential test of results, memory and the ordered random draws.
-- Done: 000E (58 routines), 1771 (154), 214B (85), 16D6 (26), 2138, 2139, the main program. Open: 0791 (283).
+- Done, all byte-identical: 000E (58 routines), 0791 (283), 1771 (154), 214B (85), 16D6 (26), 2138, 2139, the main program.
 - Original quirks (overflow, unused draws, uninitialised reads) are kept and noted.
 
 ## R5: Complete source-based reconstruction
 - `make mixed` succeeds without the original, using committed source and the user's own compiler and its library. (True since
-  2026-12-24, with generated assembly for most of the game.)
+  2026-12-24. No generated code is left; 26,585 bytes of the data segment still come from a generated listing.)
 - No `source_origin_bytes` entry in the inventory is generated: every byte comes from recovered source or the user's own
   compiler library.
 

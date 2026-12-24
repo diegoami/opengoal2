@@ -97,6 +97,9 @@ What the matched routines showed about this compiler and this author:
 | `jbe +; jmp END` twice in a row | two statements `if … then exit`; one condition with `or` would jump directly to the end once |
 | `cwd` and `sbb` in a sum of a word and a sign-extended byte | `word - shortint(…)` is computed as `longint`; with an `integer` variable it stays 16-bit |
 | a field of an outer record inside two `with` | the inner record has no field of that name, so the author's two names differ |
+| a record as the last parameter in dozens of `far` routines; in a `with` its pointer is passed on as it is | methods of a Turbo Pascal 5.5 `object`, with `Self`; seen only in 0791 (sprite, footballer, ball, referee) |
+| `mov ax,[a] / mov [b],ax` and `les ax,[a] / mov dx,es` | assignments of whole records or arrays of 2 and 4 bytes; compared, they need `word(...)` |
+| `mov ax,di / mov dx,es` before a pointer is stored | `p := @q^` |
 
 ## What counts as what
 
