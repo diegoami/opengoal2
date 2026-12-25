@@ -74,7 +74,7 @@ const
   own_tactic_line: word = 1;
   sort_from: array[0..1] of byte = (1, 12);
   sort_to: array[0..1] of byte = (11, 20);
-  table_kinds: number_set = [3..4, 7..203];
+  table_kinds: number_set = [continental_groups..continental_knockout, world_groups..world_final];
   stage_name: array[0..1] of string[10] = ('QUALIFYING', 'FINALS');
   stage_name_row: array[0..1] of byte = (4, 6);
   draw_slots: array[1..4, 1..4] of byte = ((1, 2, 3, 4), (2, 3, 4, 1), (3, 4, 2, 1), (4, 1, 2, 3));
@@ -294,22 +294,22 @@ begin
 end;
 
 { 027B. One list of blocks serves saving and loading; it is the whole format of a saved game }
-function save_or_load_game(p4: shortint): boolean;
+function save_or_load_game(loading: shortint): boolean;
 var
-  v2: boolean;
+  fine: boolean;
   unused: word;
 
-  { 0232 }
+  { 0232. The same list serves both directions; after a failed write the rest is skipped }
   procedure transfer(var data; size: word);
   begin
-    if p4 <> 0 then
+    if loading <> 0 then
       read_file(data, size)
-    else if v2 then
-      v2 := write_file(data, size);
+    else if fine then
+      fine := write_file(data, size);
   end;
 begin
-  v2 := true;
-  draw_message_line(25, transfer_name[p4] + ' game...', screen);
+  fine := true;
+  draw_message_line(25, transfer_name[loading] + ' game...', screen);
   transfer(country_names^[0], $810);
   transfer(player_names^[0], $8387);
   transfer(initials^[0], $BF5);
@@ -333,7 +333,7 @@ begin
   transfer(records^, 840);
   transfer(scorers^, 480);
   close_file;
-  save_or_load_game := v2;
+  save_or_load_game := fine;
 end;
 
 { 03FF }
@@ -345,7 +345,8 @@ begin
   edit_string(saved_name, 80, 36, 45, 25);
 end;
 
-{ 0480 }
+{ 0480. With more than one saved game the user chooses from a list of at most 20; otherwise, or after Escape, he types
+  the name, and a single one is proposed }
 procedure choose_saved_game_name;
 var
   count: word;
@@ -566,7 +567,7 @@ begin
           strength := player_strength(squad[i]);
           if strength <> 0 then
             inc(strength, bonus);
-          if position <> 0 then
+          if position <> goalkeeper then
             for tactic := 1 to 6 do
               if tactic in [1, 5..6] then
               begin
@@ -738,7 +739,8 @@ begin
   draw_team_line_bars(20);
 end;
 
-{ 13D0 }
+{ 13D0. Means of the first team, for the bars of the panel. Each sum starts with 6 and is divided by 11, also if a
+  player is missing }
 procedure team_panel_aggregate(country_index: word);
 var
   slot: word;
@@ -796,9 +798,9 @@ begin
     write_at(format_manager_name(manager), 10, 2, back_screen);
     draw_manager_skill_label(manager, 10, 24);
     write_right(number_to_string(world_rank), 12, 12, back_screen);
-    write_right(number_to_string(last_world_rank), 12, 16, back_screen);
+    write_right(number_to_string(best_world_rank), 12, 16, back_screen);
     write_right(number_to_string(group_rank), 13, 12, back_screen);
-    write_right(number_to_string(last_group_rank), 13, 16, back_screen);
+    write_right(number_to_string(best_group_rank), 13, 16, back_screen);
     write_right(formation_label(country_index), 12, 33, back_screen);
     team_panel_aggregate(country_index);
     write_at(descriptor[hardness_label[mean_hardness]], 20, 46, back_screen);
@@ -1053,7 +1055,7 @@ var
   first_place: word;
   chosen: word;
 
-  { 25EA }
+  { 25EA. Puts the bar on this country, on its page of 16 }
   procedure show_country_in_list(country_index: word);
   var
     i: word;
@@ -1253,7 +1255,7 @@ begin
   with players^[player_index] do
     if energy = 0 then
       player_name_colour := 6
-    else if test_bit(8, status) or test_bit(6, status) then
+    else if test_bit(suspended, status) or test_bit(sent_off, status) then
       player_name_colour := 5
     else
       player_name_colour := name_colour[place];
@@ -1334,9 +1336,11 @@ begin
   with players^[player_index] do
   begin
     foot := foot_index(player_index);
-    out_of_place_flag := not is_two_footed(player_index) and (foot <> 0) and (position in [3, 7, 10]) or (foot = 0)
-        and (position in [4, 8, 11]) or (position = 0) and (club_position <> 0) or (club_position = 0)
-        and (position <> 0);
+    out_of_place_flag := not is_two_footed(player_index) and (foot <> 0)
+        and (position in [left_back, left_midfield, left_winger]) or (foot = 0)
+        and (position in [right_back, right_midfield, right_winger]) or (position = goalkeeper)
+        and (club_position <> goalkeeper) or (club_position = goalkeeper)
+        and (position <> goalkeeper);
   end;
 end;
 
@@ -1344,14 +1348,15 @@ end;
 function player_unavailable(player_index: word): boolean;
 begin
   with players^[player_index] do
-    player_unavailable := (energy < 1) or test_bit(8, status) or test_bit(6, status) or test_bit(3, status);
+    player_unavailable := (energy < 1) or test_bit(suspended, status) or test_bit(sent_off, status)
+        or test_bit(substituted, status);
 end;
 
 { 3291 }
 procedure roll_peak_age(player_index: word);
 begin
   with players^[player_index] do
-    peak_age := peak_base[shortint(club_position = 0)] + random_1_to_n(3) - random_1_to_n(3);
+    peak_age := peak_base[shortint(club_position = goalkeeper)] + random_1_to_n(3) - random_1_to_n(3);
 end;
 
 { 32EB. Full ability in the four years from the peak age; a sixteenth less for each year after, and for two years before }
@@ -1379,8 +1384,8 @@ procedure force_tactic4_off(player_index: word);
 begin
   with players^[player_index] do
   begin
-    include_bit(8, tactics);
-    exclude_bit(4, tactics);
+    include_bit(go_in_hard + 4, tactics);
+    exclude_bit(go_in_hard, tactics);
   end;
 end;
 
@@ -1391,17 +1396,17 @@ begin
   begin
     if player_hardness(player_index) < 4 then
       force_tactic4_off(player_index);
-    if position in [0..1, 3..4] then
+    if position in [goalkeeper..sweeper, left_back..right_back] then
     begin
-      include_bit(5, tactics);
-      include_bit(1, tactics);
+      include_bit(push_forward + 4, tactics);
+      include_bit(push_forward, tactics);
     end
-    else if position = 2 then
+    else if position = centre_back then
     begin
       if profile < 14 then
-        include_bit(5, tactics);
-      include_bit(6, tactics);
-      include_bit(2, tactics);
+        include_bit(push_forward + 4, tactics);
+      include_bit(quick_pass + 4, tactics);
+      include_bit(quick_pass, tactics);
     end;
   end;
 end;
@@ -1526,7 +1531,7 @@ begin
       else
         count := 9;
       stars[0] := chr(count);
-      if match_begun and ((squad_slot_of_player(player_index, country) < 12) or test_bit(3, status)) then
+      if match_begun and ((squad_slot_of_player(player_index, country) < 12) or test_bit(substituted, status)) then
         textattr := 15
       else
         textattr := player_name_colour(player_index, position);
@@ -1603,31 +1608,31 @@ var
   procedure draw_mark_row;
 
     { 3AE2 }
-    procedure draw_mark_text(man_to_man: shortint);
+    procedure draw_mark_text(own_man: shortint);
     begin
-      if in_match and (man_to_man <> 0) then
+      if in_match and (own_man <> 0) then
         write_right('Protect zone', 16, 61, back_screen)
       else
-        write_right(marking_name[man_to_man], 16, 61, back_screen);
+        write_right(marking_name[own_man], 16, 61, back_screen);
     end;
   begin
     with players^[player_index] do
     begin
-      if position < 2 then
+      if position < centre_back then
         exit;
-      if test_bit(7, status) then
+      if test_bit(has_own_mark, status) then
         write_right('Protect zone P', 16, 61, back_screen)
       else
       begin
         with countries^[country] do
-          draw_mark_text(shortint(test_bit(8, team_tactics)));
+          draw_mark_text(shortint(test_bit(man_to_man, team_tactics)));
       end;
     end;
   end;
 begin
   with players^[player_index] do
   begin
-    if position = 0 then
+    if position = goalkeeper then
     begin
       move_bytes(tactic_name[1, 0], saved_names, 256);
       move_bytes(keeper_option_1[0], tactic_name[1, 0], 32);
@@ -1656,11 +1661,11 @@ begin
         opponent := marking[side, slot];
         draw_player_name(opponent, 16, 43);
         write_at(position_name[players^[opponent].position], 17, 43, back_screen);
-        if test_bit(7, status) then
+        if test_bit(has_own_mark, status) then
           write_at_attr(colour, 'P', 16, 61, back_screen);
       end;
     end;
-    if position = 0 then
+    if position = goalkeeper then
       move_bytes(saved_names, tactic_name[1, 0], 256);
   end;
 end;
@@ -1702,14 +1707,14 @@ begin
     with countries^[playing[side]] do
     begin
       marking[side, 1] := 0;
-      if players^[squad[2]].position = 1 then
+      if players^[squad[2]].position = sweeper then
         marking[side, 2] := 0;
       own[1] := 10;
       theirs[1] := 10;
       for i := 2 to 11 do
       begin
         with players^[squad[i]] do
-          if (position = 1) or test_bit(7, status) or player_unavailable(squad[i]) then
+          if (position = sweeper) or test_bit(has_own_mark, status) or player_unavailable(squad[i]) then
             own[i] := 0
           else
             own[i] := position;
@@ -1725,7 +1730,7 @@ begin
       for i := 2 to 11 do
       begin
         with players^[squad[i]] do
-          if test_bit(7, status) then
+          if test_bit(has_own_mark, status) then
             for j := 2 to 11 do
               if countries^[playing[shortint(side = 0)]].squad[j] = marking[side, i] then
                 theirs[j] := 0;
@@ -1740,9 +1745,9 @@ begin
       begin
         with players^[squad[i]] do
         begin
-          if not test_bit(7, status) then
+          if not test_bit(has_own_mark, status) then
             marking[side, i] := 0;
-          if not test_bit(7, status) and test_bit(8, team_tactics) then
+          if not test_bit(has_own_mark, status) and test_bit(man_to_man, team_tactics) then
             if marker[i] > 0 then
               marking[side, i] := countries^[playing[shortint(side = 0)]].squad[marker[i]]
             else
@@ -1792,21 +1797,21 @@ begin
       highlight_back(23, 48, player_leadership(player_index) * 14 div 7);
       draw_tactics_panel(player_index);
       draw_skill_bars(player_index, 11, 11);
-      if test_bit(4, status) then
+      if test_bit(booked_before, status) then
         write_at_attr(14, #254, 10, 40, back_screen);
-      if test_bit(5, status) then
+      if test_bit(booked, status) then
         write_at_attr(14, #254, 10, 42, back_screen);
-      if test_bit(6, status) then
+      if test_bit(sent_off, status) then
         write_at_attr(4, #254, 10, 44, back_screen);
-      if test_bit(8, status) then
+      if test_bit(suspended, status) then
         write_right_attr(4, 'suspended', 10, 61, back_screen)
       else if energy = 0 then
         write_right_attr(6, 'injured', 10, 61, back_screen)
-      else if test_bit(5, status) then
+      else if test_bit(booked, status) then
         write_right_attr(5, 'booked', 10, 61, back_screen)
-      else if test_bit(6, status) then
+      else if test_bit(sent_off, status) then
         write_right_attr(4, 'sent off', 10, 61, back_screen)
-      else if test_bit(3, status) then
+      else if test_bit(substituted, status) then
         write_right_attr(15, 'substituted', 10, 61, back_screen)
       else
       begin
@@ -1877,7 +1882,8 @@ procedure edit_own_tactics(player_index: word; may_mark: boolean);
 var
   marks: boolean;
 
-  { 49B8 }
+  { 49B8. The next opponent who can play; after the last one no mark. Goalkeeper and sweeper cannot have one. Slot 1,
+    the other goalkeeper, stands for "marks nobody", which is not the same as having no order }
   procedure cycle_player_marking;
   var
     side: shortint;
@@ -1893,11 +1899,11 @@ var
         side := 0;
       slot := squad_slot_of_player(player_index, country);
       other_country := playing[shortint(side = 0)];
-      if position < 2 then
-        exclude_bit(7, status)
+      if position < centre_back then
+        exclude_bit(has_own_mark, status)
       else
       begin
-        if test_bit(7, status) then
+        if test_bit(has_own_mark, status) then
         begin
           opponent := 12;
           repeat
@@ -1912,9 +1918,9 @@ var
             opponent := 0;
         until (opponent < 2) or not player_unavailable(countries^[other_country].squad[opponent]);
         if opponent = 0 then
-          exclude_bit(7, status)
+          exclude_bit(has_own_mark, status)
         else
-          include_bit(7, status);
+          include_bit(has_own_mark, status);
         if opponent > 1 then
           marking[side, slot] := countries^[other_country].squad[opponent]
         else
@@ -1928,7 +1934,8 @@ begin
     if player_index <> 0 then
     begin
       unpack_to(packed_46C6, back_screen);
-      marks := in_match and (players^[player_index].position > 1) and may_mark and not player_unavailable(player_index);
+      marks := in_match and (players^[player_index].position > sweeper) and may_mark
+          and not player_unavailable(player_index);
       if (own_tactic_line = 5) and not marks then
         own_tactic_line := 1;
       repeat
@@ -2038,7 +2045,7 @@ var
   done: boolean;
   unused_3: array[1..2] of byte;
 
-  { 4FAA }
+  { 4FAA. Never reached: the loop that would use it ends with "until true or" }
   function first_team_legal: boolean;
   var
     count: array[0..13] of byte;
@@ -2157,7 +2164,7 @@ var
   i: word;
   base: word;
 
-  { 53E8 }
+  { 53E8. Quicksort. The saved positions move along, as the empty places have been given position 14 to sort last }
   procedure pool_quicksort(low: word; high: word);
   var
     i: word;
@@ -2219,7 +2226,7 @@ begin
   begin
     country_index := team_table^[game_state^.turn + 128].country;
     i := 36;
-    while (i > 0) and (fixtures^[country_fixtures^[country_index, i]].score[0] >= 254)
+    while (i > 0) and (fixtures^[country_fixtures^[country_index, i]].score[0] >= to_watch)
         and (country_fixtures^[country_index, i] >= game_state^.next_fixture) do
       dec(i);
     if i = 36 then
@@ -2262,25 +2269,25 @@ end;
 function fixture_kind_title(kind: word): string12;
 begin
   case kind of
-    0:
+    cancelled:
       fixture_kind_title := 'CANCELLED';
-    1:
+    friendly:
       fixture_kind_title := 'friendly';
-    2, 5:
+    continental_qualifying, world_qualifying:
       fixture_kind_title := 'qualifying';
-    6:
+    play_off:
       fixture_kind_title := 'play-off';
-    3, 7:
+    continental_groups, world_groups:
       fixture_kind_title := 'group stage';
-    200:
+    quarter_final:
       fixture_kind_title := 'qtr-final';
-    101, 201:
+    continental_semi, world_semi:
       fixture_kind_title := 'semi-final';
-    103, 203:
+    continental_final, world_final:
       fixture_kind_title := 'final';
-    102, 202:
+    continental_third, world_third:
       fixture_kind_title := '3rd place';
-    8:
+    last_16:
       fixture_kind_title := 'last 16';
     252:
       fixture_kind_title := 'fourth';
@@ -2298,7 +2305,7 @@ end;
 { 59D8 }
 function stage_uses_finals_table: boolean;
 begin
-  stage_uses_finals_table := game_state^.stage in [3..4, 7..8];
+  stage_uses_finals_table := game_state^.stage in [continental_groups..continental_knockout, world_groups..last_16];
 end;
 
 { 5A03 }
@@ -2312,7 +2319,8 @@ end;
 function friendly_continents_differ(country_index: word; var match: fixture_record): boolean;
 begin
   with match do
-    friendly_continents_differ := (kind = 1) and (countries^[team[1]].group <> countries^[country_index].group);
+    friendly_continents_differ := (kind = friendly)
+        and (countries^[team[1]].group <> countries^[country_index].group);
 end;
 
 { 5A8F }
@@ -2354,7 +2362,7 @@ begin
   with game_state^ do
   begin
     unpack_to(packed_26F2, back_screen);
-    draw_competition_stage_header(shortint(stage_uses_finals_table), shortint(stage >= 5),
+    draw_competition_stage_header(shortint(stage_uses_finals_table), shortint(stage >= world_qualifying),
         countries^[team_table^[turn + 128].country].group);
   end;
 end;
@@ -2404,10 +2412,10 @@ begin
     append_country_fixture(home);
     team[0] := away;
     append_country_fixture(away);
-    score[0] := 255;
+    score[0] := to_calculate;
     score[1] := group_number;
     if (countries^[team[0]].manager > 128) or (countries^[team[1]].manager > 128) then
-      score[0] := 254;
+      score[0] := to_watch;
     kind := match_kind;
     inc(game_state^.fixture_end);
   end;
@@ -2420,7 +2428,7 @@ begin
     add_fixture(away, home, match_kind, group_number)
   else
     add_fixture(home, away, match_kind, group_number);
-  if match_kind <> 1 then
+  if match_kind <> friendly then
   begin
     inc(countries^[away].points, 200);
     inc(countries^[home].points, 200);
@@ -2516,7 +2524,7 @@ var
       end;
   end;
 
-  { 61F8 }
+  { 61F8. The points of the groups, more for the continents with the lower numbers: 4, 3, 2, 1 times }
   procedure add_group_points;
   var
     continent: word;
@@ -2533,7 +2541,7 @@ var
               inc(countries^[country].points, total * (5 - continent));
           end;
       for continent := 1 to byte(world_cup) * 3 + 1 do
-        for group_number := 1 to finals_groups[shortint(stage = 2)] do
+        for group_number := 1 to finals_groups[shortint(stage = continental_qualifying)] do
           for i := 1 to 4 do
           begin
             with group_tables^[shortint(world_cup = 0), 1, continent, group_number].place[i] do
@@ -2573,10 +2581,10 @@ begin
           group_rank := (i - 1) mod 32 + 1
         else
           world_rank := i;
-        if world_rank < last_world_rank then
-          last_world_rank := world_rank
-        else if group_rank < last_group_rank then
-          last_group_rank := group_rank;
+        if world_rank < best_world_rank then
+          best_world_rank := world_rank
+        else if group_rank < best_group_rank then
+          best_group_rank := group_rank;
         skill_now := team_table^[manager].standing + country_rating(order^[i]);
         if skill_now < 1 then
           skill_now := 1
@@ -2606,7 +2614,7 @@ begin
         else
           continent := countries^[team_table^[manager_index + 128].country].group;
         for i := 1 to group_rounds[finals] do
-          fixtures^[group_tables^[world_cup, finals, continent, group_of[manager_index]].fixture[i]].score[0] := 254;
+          fixtures^[group_tables^[world_cup, finals, continent, group_of[manager_index]].fixture[i]].score[0] := to_watch;
       end;
 end;
 
@@ -2678,7 +2686,7 @@ begin
             if (friendly_rounds[shortint(world_cup = 0)] > i) and (friendly_group[group_number, i] > 0) then
               for place_number := 1 to 4 do
                 add_fixture(place[place_number].country, group_tables^[world_cup, 0, continent,
-                    friendly_group[group_number, i]].place[place_number].country, 1, 0);
+                    friendly_group[group_number, i]].place[place_number].country, friendly, 0);
             fixture[i] := fixture_end;
             add_fixture(place[round_pairs[group_number + continent, i, 2]].country, place[round_pairs[group_number
                 + continent, i, 1]].country, stage, group_number);
@@ -2688,7 +2696,9 @@ begin
   end;
 end;
 
-{ 6B55 }
+{ 6B55. The 32 countries of each continent are put into eight groups by their places in the qualifying groups. Groups
+  1 and 2 have the group winners and are the finals; all other matches, and the first six rounds, are friendlies. The
+  host is a group winner drawn at random }
 procedure stage_continental_finals;
 var
   continent: word;
@@ -2729,23 +2739,24 @@ begin
             if (round < 7) and (friendly_group[group_number, round] > 0) then
               for place_number := 1 to 4 do
                 add_fixture(place[place_number].country, group_tables^[0, 1, continent, friendly_group[group_number,
-                    round]].place[place_number].country, 1, 0);
+                    round]].place[place_number].country, friendly, 0);
             if round > 6 then
               if group_number < 3 then
               begin
                 fixture[round - 6] := fixture_end;
                 add_fixture_with_bonus(place[single_round[round - 6, 2]].country, place[single_round[round - 6,
-                    1]].country, 3, group_number, host[continent]);
+                    1]].country, continental_groups, group_number, host[continent]);
               end
               else
-                add_fixture(place[single_round[round - 6, 2]].country, place[single_round[round - 6, 1]].country, 1, 0);
+                add_fixture(place[single_round[round - 6, 2]].country, place[single_round[round - 6, 1]].country,
+                    friendly, 0);
           end;
         end;
     mark_group_fixtures_managed(1);
   end;
 end;
 
-{ 6E59 }
+{ 6E59. Called twice, as option_3D counts down: the semi-finals, then the match for the third place and the final }
 procedure stage_continental_knockout;
 var
   continent: word;
@@ -2758,19 +2769,23 @@ begin
           2:
           begin
             fixture[7] := fixture_end;
-            add_fixture_with_bonus(place[1].country, group_tables^[0, 1, continent, 2].place[2].country, 101, 0,
+            add_fixture_with_bonus(place[1].country, group_tables^[0, 1, continent, 2].place[2].country,
+                continental_semi, 0,
                 host[continent]);
             fixture[8] := fixture_end;
-            add_fixture_with_bonus(group_tables^[0, 1, continent, 2].place[1].country, place[2].country, 101, 0,
+            add_fixture_with_bonus(group_tables^[0, 1, continent, 2].place[1].country, place[2].country,
+                continental_semi, 0,
                 host[continent]);
           end;
           1:
           begin
             fixture[9] := fixture_end;
-            add_fixture_with_bonus(fixture_loser(fixtures^[fixture[7]]), fixture_loser(fixtures^[fixture[8]]), 102,
+            add_fixture_with_bonus(fixture_loser(fixtures^[fixture[7]]), fixture_loser(fixtures^[fixture[8]]),
+                continental_third,
                 0, host[continent]);
             fixture[10] := fixture_end;
-            add_fixture_with_bonus(fixture_winner(fixtures^[fixture[7]]), fixture_winner(fixtures^[fixture[8]]), 103,
+            add_fixture_with_bonus(fixture_winner(fixtures^[fixture[7]]), fixture_winner(fixtures^[fixture[8]]),
+                continental_final,
                 0, host[continent]);
           end;
         end;
@@ -2793,7 +2808,7 @@ var
       begin
         with countries^[team_table^[manager_index + 128].country] do
           if countries^[fixtures^[fixture_end - 1].team[1]].group = group then
-            fixtures^[fixture_end - 1].score[0] := 254;
+            fixtures^[fixture_end - 1].score[0] := to_watch;
       end;
   end;
 begin
@@ -2805,17 +2820,20 @@ begin
       begin
         with group_tables^[1, 0, continent, group_number] do
         begin
-          add_fixture(place[1].country, group_tables^[1, 0, continent, 9 - group_number].place[1].country, 6, 0);
+          add_fixture(place[1].country, group_tables^[1, 0, continent, 9 - group_number].place[1].country, play_off,
+              0);
           mark_playoff_fixture_managed;
           fixtures^[(fixture_end - playoff - 1) div 2 + $961] := fixtures^[fixture_end - 1];
-          add_fixture(group_tables^[1, 0, continent, 9 - group_number].place[1].country, place[1].country, 6, 0);
+          add_fixture(group_tables^[1, 0, continent, 9 - group_number].place[1].country, place[1].country, play_off,
+              0);
           mark_playoff_fixture_managed;
         end;
       end;
   end;
 end;
 
-{ 71B2 }
+{ 71B2. Eight groups: a winner and a runner-up from continent 1, a winner from continent 2, and the winner of a play-
+  off. Friendlies for all 128 countries come first }
 procedure stage_world_cup_groups;
 var
   round: word;
@@ -2851,16 +2869,17 @@ begin
       for pot := 1 to 4 do
         for i := 1 to 16 do
           add_fixture(draw_order[(finals_slots[pot, i mod 4] - 1) * 32 + finals_order[(i + 1) div 2, round]],
-              draw_order[(pot - 1) * 32 + i * 2 - 1], 1, 0);
+              draw_order[(pot - 1) * 32 + i * 2 - 1], friendly, 0);
     for i := 1 to 64 do
-      add_fixture(draw_order[i * 2 - 1], draw_order[i * 2], 1, 0);
+      add_fixture(draw_order[i * 2 - 1], draw_order[i * 2], friendly, 0);
     for round := 1 to 6 do
       for group_number := 1 to 8 do
       begin
         with group_tables^[1, 1, 1, group_number] do
         begin
           fixture[round] := fixture_end;
-          add_fixture_with_bonus(place[single_round[round, 2]].country, place[single_round[round, 1]].country, 7,
+          add_fixture_with_bonus(place[single_round[round, 2]].country, place[single_round[round, 1]].country,
+              world_groups,
               group_number, world_host);
         end;
       end;
@@ -2883,22 +2902,23 @@ begin
         knockout := fixture_end;
         for i := 1 to 8 do
           add_fixture_with_bonus(group_tables^[1, 1, 1, i].place[1].country, group_tables^[1, 1, 1,
-              9 - i].place[2].country, 8, 0, host_country);
+              9 - i].place[2].country, last_16, 0, host_country);
       end;
       3:
         for i := 1 to 4 do
           add_fixture_with_bonus(fixture_winner(fixtures^[i * 2 + knockout - 2]), fixture_winner(fixtures^[i * 2
-              + knockout - 1]), 200, 0, host_country);
+              + knockout - 1]), quarter_final, 0, host_country);
       2:
         for i := 1 to 2 do
           add_fixture_with_bonus(fixture_winner(fixtures^[i * 2 + knockout + 6]), fixture_winner(fixtures^[i * 2
-              + knockout + 7]), 201, 0, host_country);
+              + knockout + 7]), world_semi, 0, host_country);
       1:
       begin
-        add_fixture_with_bonus(fixture_loser(fixtures^[knockout + 12]), fixture_loser(fixtures^[knockout + 13]), 202,
+        add_fixture_with_bonus(fixture_loser(fixtures^[knockout + 12]), fixture_loser(fixtures^[knockout + 13]),
+            world_third,
             0, host_country);
         add_fixture_with_bonus(fixture_winner(fixtures^[knockout + 12]), fixture_winner(fixtures^[knockout + 13]),
-            203, 0, host_country);
+            world_final, 0, host_country);
       end;
     end;
   end;
@@ -2929,9 +2949,9 @@ begin
   with match do
   begin
     write_at_attr(5, 'v', row, column, back_screen);
-    if (kind <> 0) and (score[0] < 254) then
+    if (kind <> cancelled) and (score[0] < to_watch) then
     begin
-      if winner = 2 then
+      if winner = no_winner then
         textattr := 6
       else
         textattr := score_colour[shortint(winner = 1)];
@@ -2957,13 +2977,13 @@ procedure draw_silent_fixture_row(var match: fixture_record; row: word; column: 
 begin
   with match do
   begin
-    if kind = 0 then
+    if kind = cancelled then
       textattr := 6
     else
-      textattr := kind_colour[shortint(kind = 1)];
+      textattr := kind_colour[shortint(kind = friendly)];
     write_at(fixture_kind_title(kind), row, column + 22, back_screen);
     draw_fixture_row(match, row, column);
-    if (score[0] = 254) and (kind <> 0) then
+    if (score[0] = to_watch) and (kind <> cancelled) then
       write_at_attr(14, #251, row, column + 35, back_screen);
   end;
 end;
@@ -3011,18 +3031,19 @@ var
     end;
   end;
 
-  { 7A9A }
+  { 7A9A. Needs an opponent who still has a place free for a friendly }
   procedure rearrange_friendly;
   begin
     chosen_country := 0;
     country_list_screen(4);
     if (chosen_country = 0) or (chosen_country = country_index) or
-        message_if(fixtures^[country_fixtures^[chosen_country, 1]].score[0] >= 254, country_names^[chosen_country]
+        message_if(fixtures^[country_fixtures^[chosen_country, 1]].score[0] >= to_watch,
+            country_names^[chosen_country]
         + ' have too many games arranged') then
       exit;
     with fixtures^[match] do
     begin
-      kind := 1;
+      kind := friendly;
       if team[1] = country_index then
         remove_from_fixture_list(team[0])
       else
@@ -3032,7 +3053,7 @@ var
         team[1] := chosen_country
       else
         team[0] := chosen_country;
-      score[0] := 254;
+      score[0] := to_watch;
     end;
   end;
 begin
@@ -3055,16 +3076,16 @@ begin
           managed := is_managed(team[1]) or is_managed(team[0]);
           if is_managed(country_index) then
           begin
-            if score[0] >= 254 then
-              if kind = 1 then
+            if score[0] >= to_watch then
+              if kind = friendly then
                 unpack_to(packed_1FF2, back_screen)
-              else if kind = 0 then
+              else if kind = cancelled then
                 unpack_to(packed_2020, back_screen);
           end
           else if not managed then
-            if score[0] = 254 then
+            if score[0] = to_watch then
               unpack_to(packed_207E, back_screen)
-            else if score[0] = 255 then
+            else if score[0] = to_calculate then
               unpack_to(packed_2050, back_screen);
         end;
         for i := top to min(36, top + 15) do
@@ -3078,18 +3099,18 @@ begin
         done := key = #27;
         scroll_list(line, top, 16, 36);
         with fixtures^[match] do
-          if (key = #13) and (score[0] >= 254) then
+          if (key = #13) and (score[0] >= to_watch) then
             if not managed then
             begin
-              if score[0] = 254 then
-                score[0] := 255
+              if score[0] = to_watch then
+                score[0] := to_calculate
               else
-                score[0] := 254;
+                score[0] := to_watch;
             end
             else if is_managed(country_index) then
-              if kind = 1 then
-                kind := 0
-              else if kind = 0 then
+              if kind = friendly then
+                kind := cancelled
+              else if kind = cancelled then
                 rearrange_friendly;
       until done;
     end;
@@ -3117,7 +3138,7 @@ begin
   begin
     old_position := position;
     make_player(player_index, country, club_position, 1);
-    age := reborn_age[shortint(club_position = 0)] + random_1_to_n(6) - random_1_to_n(6);
+    age := reborn_age[shortint(club_position = goalkeeper)] + random_1_to_n(6) - random_1_to_n(6);
     compute_ability(player_index);
     caps := 0;
     goals := 0;
@@ -3131,7 +3152,8 @@ end;
 function retirement_test(player_index: word): boolean;
 begin
   with players^[player_index] do
-    retirement_test := (retirement_age[shortint(club_position = 0)] < age) and (caps = 0) or (age > peak_age + 5);
+    retirement_test := (retirement_age[shortint(club_position = goalkeeper)] < age) and (caps = 0) or (age
+        > peak_age + 5);
 end;
 
 { 7FDF. Retired players of managed teams are replaced elsewhere, with a report }
@@ -3175,7 +3197,7 @@ begin
   begin
     for i := 1 to 128 do
       age_country_squad(i);
-    if stage in [2, 5] then
+    if stage in [continental_qualifying, world_qualifying] then
     begin
       inc(years);
       for i := 1 to 128 do
@@ -3200,13 +3222,13 @@ begin
     dec(option_3D);
     if option_3D > 0 then
       exit;
-    if false and (stage = 8) then
+    if false and (stage = last_16) then
       exit;
     add_wrapped_byte(stage, 2, 8, 1);
-    if stage in [2..3, 5, 7] then
+    if stage in [continental_qualifying..continental_groups, world_qualifying, world_groups] then
       yearly_ageing;
-    world_cup := shortint(stage >= 5);
-    option_3D := byte(stage = 4) + 1 + byte(stage = 8) * 3;
+    world_cup := shortint(stage >= world_qualifying);
+    option_3D := byte(stage = continental_knockout) + 1 + byte(stage = last_16) * 3;
   end;
 end;
 
@@ -3233,7 +3255,7 @@ begin
               if country_fixtures^[country, j] > 0 then
               begin
                 with fixtures^[country_fixtures^[country, j]] do
-                  if (kind = stage) and (score[0] < 254) then
+                  if (kind = stage) and (score[0] < to_watch) then
                   begin
                     side := shortint(team[1] = country);
                     earned := byte(score[side] > score[shortint(side = 0)]) * 2 + byte(score[1] = score[0]);
@@ -3273,7 +3295,7 @@ begin
   with game_state^ do
   begin
     i := 0;
-    while (playoff + i + 1 <= next_fixture) and (fixtures^[playoff + i + 1].score[0] < 254) do
+    while (playoff + i + 1 <= next_fixture) and (fixtures^[playoff + i + 1].score[0] < to_watch) do
     begin
       with fixtures^[i div 2 + $961] do
       begin
@@ -3297,11 +3319,11 @@ var
 begin
   with game_state^ do
   begin
-    if stage in [2..3, 5, 7] then
-      for continent := 1 to table_continents[shortint(stage = 7)] do
-        for group_number := 1 to table_groups[shortint(stage = 3)] do
+    if stage in [continental_qualifying..continental_groups, world_qualifying, world_groups] then
+      for continent := 1 to table_continents[shortint(stage = world_groups)] do
+        for group_number := 1 to table_groups[shortint(stage = continental_groups)] do
           sort_group_table(group_tables^[world_cup, shortint(stage_uses_finals_table), continent, group_number]);
-    if stage = 6 then
+    if stage = play_off then
       decide_playoff_aggregates;
   end;
 end;
@@ -3425,7 +3447,7 @@ var
         draw_country_name_right(team[1], row, column + 14);
         draw_country_name_right(team[0], row + 1, column + 14);
         draw_fixture_score(fixtures^[match], score_row, score_column);
-        if (score[0] < 254) and (kind <> 6) then
+        if (score[0] < to_watch) and (kind <> play_off) then
           write_at_attr(6, '<', byte(winner = 0) + row, column + 15, back_screen);
       end;
     end;
@@ -3438,7 +3460,7 @@ var
     leg: word;
   begin
     with game_state^ do
-      if stage <> 5 then
+      if stage <> world_qualifying then
         for i := 1 to 8 do
         begin
           leg := (countries^[country_index].group - 3) * 8 + i - 1;
@@ -3447,7 +3469,7 @@ var
           begin
             draw_competition_bracket_fixture(leg div 2 + $961, i + 8, 4, playoff_score_row[(i + 1) div 2], 23);
             with fixtures^[leg div 2 + $961] do
-              if score[0] < 254 then
+              if score[0] < to_watch then
                 draw_country_name(team[winner], playoff_winner_row[(i + 1) div 2], 24);
           end;
         end;
@@ -3540,12 +3562,12 @@ var
         unpack_to(packed_3308, back_screen);
         if browsing <> 0 then
           draw_competition_selectors(true);
-        if game_state^.stage >= 4 then
+        if game_state^.stage >= continental_knockout then
         begin
           for i := 7 to 10 do
             draw_competition_bracket_fixture(fixture[i], finals_row[i], finals_column[shortint(i > 8)],
                 finals_score_row[i], finals_score_column[shortint(i > 8)]);
-          if (fixture[10] = 0) or (fixtures^[fixture[10]].score[0] >= 254) then
+          if (fixture[10] = 0) or (fixtures^[fixture[10]].score[0] >= to_watch) then
             exit;
           draw_country_name(fixture_winner(fixtures^[fixture[10]]), 10, 60);
           draw_country_name(fixture_loser(fixtures^[fixture[10]]), 12, 60);
@@ -3554,7 +3576,7 @@ var
       end;
     end;
 
-    { 937C }
+    { 937C. In the World Cup only the fixtures drawn up so far; the places when the last match has been played }
     procedure draw_competition_knockout_bracket;
     var
       i: word;
@@ -3564,13 +3586,14 @@ var
         unpack_to(packed_2EF4, back_screen);
         if browsing <> 0 then
           highlight_competition_view_selector;
-        if not (stage in [5..7]) then
+        if not (stage in [world_qualifying..world_groups]) then
         begin
           for i := 1 to 16 do
             if (world_cup = 0) or (knockout + i <= fixture_end) then
               draw_competition_bracket_fixture(knockout + i - 1, knockout_row[i], knockout_column[i],
                   knockout_score_row[i], knockout_score_column[i]);
-          if ((world_cup = 0) or (fixture_end - knockout = 16)) and (fixtures^[knockout + 15].score[0] < 254) then
+          if ((world_cup = 0) or (fixture_end - knockout = 16)) and (fixtures^[knockout + 15].score[0]
+              < to_watch) then
           begin
             unpack_to(packed_2C02, back_screen);
             draw_country_name(fixture_winner(fixtures^[knockout + 15]), 2, 65);
@@ -3594,16 +3617,16 @@ begin
   with game_state^ do
   begin
     country_index := country_wanted;
-    if stage >= 7 then
+    if stage >= world_groups then
       country_index := 1;
-    if (stage = 6) and (countries^[country_wanted].group > 2) then
+    if (stage = play_off) and (countries^[country_wanted].group > 2) then
       group_number := 9
     else if group_wanted = 0 then
       group_number := 1
     else
       group_number := group_wanted;
     old_country := country_wanted;
-    view := byte(stage_uses_finals_table) + 1 + byte(stage in [4, 8]);
+    view := byte(stage_uses_finals_table) + 1 + byte(stage in [continental_knockout, last_16]);
     world := world_cup;
     repeat
       draw_competition_view_frame;
@@ -3637,7 +3660,7 @@ begin
     club_position := place;
     position := club_position;
     profile := random_1_to_n(16);
-    age := player_age[shortint(club_position = 0)] - random_1_to_n(7) + random_1_to_n(7);
+    age := player_age[shortint(club_position = goalkeeper)] - random_1_to_n(7) + random_1_to_n(7);
     roll_peak_age(player_index);
     if full_strength <> 0 then
       rating := country_rating(country_index) + 127
@@ -3659,8 +3682,8 @@ begin
   with countries^[country_index] do
   begin
     rng_word_ptr^ := country_index;
-    last_world_rank := world_rank;
-    last_group_rank := group_rank;
+    best_world_rank := world_rank;
+    best_group_rank := group_rank;
     team_table^[manager].skill := country_rating(country_index);
     for slot := 1 to 20 do
       make_player(squad[slot], country_index, start_position[country_index, slot], 1);
@@ -3675,7 +3698,7 @@ var
   j: word;
   country_index: word;
 
-  { 9873 }
+  { 9873. His number is his place in the pool + $A00 }
   procedure make_pool_player(place: word);
   begin
     inc(i);
@@ -3699,7 +3722,7 @@ begin
         make_pool_player(players^[squad[place]].club_position);
         with players^[pool^[i]] do
         begin
-          age := pool_age[shortint(club_position = 0)] + random_1_to_n(3);
+          age := pool_age[shortint(club_position = goalkeeper)] + random_1_to_n(3);
           compute_ability(pool^[i]);
         end;
       end;
@@ -3772,9 +3795,9 @@ begin
     summary_file := 'S-0';
     with fixtures^[$969] do
     begin
-      score[0] := 255;
+      score[0] := to_calculate;
       score[1] := 0;
-      kind := 0;
+      kind := cancelled;
     end;
   end;
 end;

@@ -24,6 +24,10 @@ goal2-archaeology and goal2 have other purposes: do not duplicate or modify them
 `src/pascal` is complete and is the source. A change to it is one of name, comment, type or form, never of behaviour: `make compile` must
 still give the original. It names the unit that differs and, with the original present, the routine and the first bytes.
 
+- `make compile` records the hashes of the sources in `inventory/pascal.json`; commit it with them. CI has no Turbo Pascal and fails when they
+  do not agree: that is all it can check of the Pascal.
+- Codes have names in `globals.pas` and `matchday.pas` (kinds of match, positions, tactics, player states, statistics). Add one only when the
+  game's own screens or code show the meaning. An untyped constant (`name = 3`) changes no byte; a typed one takes part in the layout.
 - The order of declarations, and where a `const` or `var` begins, decide the addresses. docs/toolchain.md lists what source gives what code.
 - A comment says what the code shows. What is supposed says so. Check it against the code before writing it.
 - Lines have at most 126 characters (the compiler's limit).

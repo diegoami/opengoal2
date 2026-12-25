@@ -1,11 +1,12 @@
 """Tests that need no private file: synthetic fixtures and the committed sources."""
+import json
 from pathlib import Path
 import struct
 import subprocess
 import tempfile
 import unittest
 
-from opengoal2 import curated, dis, emit, exe
+from opengoal2 import curated, dis, emit, exe, pascal, progress
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -199,6 +200,16 @@ class Behaviour(unittest.TestCase):
 
 
 class Repository(unittest.TestCase):
+    def test_the_pascal_is_what_was_compiled(self):
+        """Without Turbo Pascal this cannot compile the source; it tells that a change has not been through `make compile`."""
+        recorded = json.loads((progress.INVENTORY / "pascal.json").read_text())["sources_sha256"]
+        self.assertEqual(pascal.sources_sha256(), recorded, "src/pascal has changed: run `make compile` and commit inventory/pascal.json")
+
+    def test_pascal_lines_fit_the_compiler(self):
+        for path in pascal.SOURCES.glob("*.pas"):
+            for number, line in enumerate(path.read_text().split("\n"), 1):
+                self.assertLessEqual(len(line), 126, f"{path.name}:{number}")
+
     def test_no_private_material_is_tracked(self):
         names = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True).stdout.split("\0")
         for name in filter(None, names):

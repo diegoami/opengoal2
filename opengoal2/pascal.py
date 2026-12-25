@@ -109,6 +109,11 @@ class Piece:
     matches: bool
 
 
+def sources_sha256() -> dict[str, str]:
+    """What `make compile` records of the sources it has found to give the original, so that a change made without it shows."""
+    return {p.name: sha256(p.read_bytes()) for p in sorted(SOURCES.glob("*.pas")) if p.name != "library.pas"}
+
+
 def compile_game() -> tuple[bytes, Linked]:
     """The EXE exactly as TPC writes it, and what its MAP file says of it."""
     sources = {p.name: p.read_text() for p in SOURCES.glob("*.pas") if p.name != "library.pas"}

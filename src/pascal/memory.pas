@@ -20,5 +20,5 @@ begin
   get_mem_zeroed(honours, $348);
   get_mem_zeroed(records, $348);
   get_mem_zeroed(scorers, $1E0);
-  set_union_A943 := set_const_695A + set_const_697A;
+  knockout_kinds := world_knockout + continental_cup;
 end.
