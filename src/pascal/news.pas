@@ -32,7 +32,8 @@ procedure main_menu_loop;
 
 implementation
 uses helpview, manage, matchday;
-{ 0000 }
+{ 0000. The fixtures still to come, 16 at a time. Return changes a match between two computer teams from "may be
+  watched" to "result only" and back }
 procedure choose_matches_to_watch;
 var
   row: word;
@@ -56,9 +57,9 @@ begin
       unpack_to(packed_1AF6, back_screen);
       with fixtures^[top + line - 1] do
         if not is_managed(team[1]) and not is_managed(team[0]) then
-          if score[0] = 254 then
+          if score[0] = to_watch then
             unpack_to(packed_207E, back_screen)
-          else if score[0] = 255 then
+          else if score[0] = to_calculate then
             unpack_to(packed_2050, back_screen);
       for i := top to min(fixture_end - 1, top + 15) do
       begin
@@ -70,16 +71,17 @@ begin
       read_key;
       scroll_list(line, top, 16, fixture_end - 1);
       with fixtures^[top + line - 1] do
-        if (key = #13) and (score[0] >= 254) and not is_managed(team[1]) and not is_managed(team[0]) then
-          if score[0] = 254 then
-            score[0] := 255
+        if (key = #13) and (score[0] >= to_watch) and not is_managed(team[1]) and not is_managed(team[0]) then
+          if score[0] = to_watch then
+            score[0] := to_calculate
           else
-            score[0] := 254;
+            score[0] := to_watch;
     until key = #27;
   end;
 end;
 
-{ 01FA }
+{ 01FA. The manager is gone: the computer takes the country back, his pool is freed, and his matches will only be
+  calculated }
 procedure unmanage_country(manager: word);
 var
   first: word;
@@ -109,14 +111,14 @@ begin
       for i := first to 36 do
       begin
         with fixtures^[country_fixtures^[country, i]] do
-          if score[0] = 254 then
-            score[0] := 255;
+          if score[0] = to_watch then
+            score[0] := to_calculate;
       end;
     end;
   end;
 end;
 
-{ 038E }
+{ 038E. The page without its texts: a paper on the left, the bulletin in the middle, a paper on the right }
 procedure news_background;
 begin
   unpack_to(packed_4ED8, back_screen);
@@ -124,7 +126,7 @@ begin
   unpack_to(packed_14A6, back_screen);
 end;
 
-{ 03C4 }
+{ 03C4. Spaces on both sides, the left one first }
 function centered(s: string80; width: word): string80;
 begin
   while length(s) < width do
@@ -136,13 +138,15 @@ begin
   centered := s;
 end;
 
-{ 05F6 }
+{ 05F6. Shows the finished page until a key is pressed, with a celebration when there is something to celebrate }
 procedure show_news(announcement: boolean; best_yet: boolean; won_final: boolean);
 
-  { 0572 }
+  { 0572. The best place yet gets a line of text, anything else the tune; after a won final it is played again,
+    higher, and a third time for the World Cup. Then the crowd flickers until a key is pressed, and each change draws
+    random numbers: how long the user waits decides the seed of what follows }
   procedure celebrate;
 
-    { 045D }
+    { 045D. The characters below #7 in the first five rows are the crowd }
     procedure flicker_crowd(ms: word);
     var
       i: word;
@@ -163,7 +167,7 @@ procedure show_news(announcement: boolean; best_yet: boolean; won_final: boolean
       end;
     end;
 
-    { 04F5 }
+    { 04F5. A key ends it }
     procedure play_tune(key_up: word);
     var
       i: word;
@@ -206,7 +210,7 @@ begin
   read_key;
 end;
 
-{ 062F }
+{ 062F. The left paper, up to three lines }
 procedure left_paper(line_1: string20; line_2: string20; line_3: string20);
 begin
   write_at_attr(112, upcase_string(centered(line_1, 18)), 11, 5, back_screen);
@@ -216,13 +220,13 @@ begin
     write_at(upcase_string(centered(line_3, 18)), 13, 5, back_screen);
 end;
 
-{ 070B }
+{ 070B. One line of the bulletin }
 procedure bulletin(line: word; s: string20);
 begin
   write_at_attr(23, upcase_string(centered(s, 20)), line + 8, 31, back_screen);
 end;
 
-{ 075F }
+{ 075F. The right paper, up to three lines }
 procedure right_paper(line_1: string20; line_2: string20; line_3: string20);
 begin
   write_at_attr(32, upcase_string(centered(line_1, 18)), 11, 59, back_screen);
@@ -232,7 +236,7 @@ begin
     write_at(upcase_string(centered(line_3, 18)), 13, 59, back_screen);
 end;
 
-{ 0868 }
+{ 0868. The assistant, the physio or the coach is quoted }
 procedure quote_staff(line: word; line_1: string20; line_2: string20);
 begin
   case random_1_to_n(3) of
@@ -248,7 +252,9 @@ begin
     bulletin(line + 2, line_2);
 end;
 
-{ 4E0E }
+{ 4E0E. The news after a match of a managed team. The texts depend on the result, the statistics, the streaks and the
+  standing of the manager with the board, and are drawn at random. If the headline is that he is sacked, he is gone
+  when the page has been read }
 procedure report_match(country: word; var match: fixture_record);
 var
   side: shortint;
@@ -273,19 +279,19 @@ var
     begin
       sent_off_name := '';
       for i := 1 to 20 do
-        if test_bit(6, players^[squad[i]].status) then
+        if test_bit(sent_off, players^[squad[i]].status) then
           sent_off_name := player_names^[squad[i]];
     end;
   end;
 
-  { 09DB }
+  { 09DB. The rating is more than 2 higher than that of the opponent, or more than 1 for side 1 }
   function opponent_is_weaker: boolean;
   begin
     opponent_is_weaker := country_rating(match.team[side]) > country_rating(match.team[shortint(side = 0)])
         + 2 - byte(side = 1);
   end;
 
-  { 0A53 }
+  { 0A53. The rating is at most 1 lower than that of the opponent, or 2 for side 1 }
   function side_is_equal: boolean;
   begin
     side_is_equal := byte(side = 1) + (country_rating(match.team[side])
@@ -310,18 +316,19 @@ var
     own_name := country_names^[country];
   end;
 
-  { 0B77 }
+  { 0B77. What the board thinks; -11 or less is the sack. It counts as 0, so that nobody is sacked, in the first two
+    years, after a friendly, for a team that is in the finals, and when the last match was not lost }
   function manager_standing: integer;
   begin
     with countries^[country] do
-      if (game_state^.years < 2) or (match.kind = 1) or stage_uses_finals_table
+      if (game_state^.years < 2) or (match.kind = friendly) or stage_uses_finals_table
           and (game_state^.group_of[manager - 128] <> 0) or (unbeaten[1, 2] > 0) then
         manager_standing := 0
       else
         manager_standing := team_table^[manager].standing;
   end;
 
-  { 11D9 }
+  { 11D9. The left paper: the result }
   procedure report_result;
 
     { 0C3A }
@@ -342,20 +349,20 @@ var
       with countries^[country] do
         if winner = side then
           case kind of
-            203:
+            world_final:
               left_paper('WORLD CHAMPIONS!', manager_name + ' is', 'a national hero');
-            103:
+            continental_final:
               left_paper('WE ARE THE', 'CHAMPIONS!', '');
-            201:
+            world_semi:
               left_paper('HERE WE GO ', 'HERE WE GO ', 'HERE WE GO!');
-            101:
+            continental_semi:
               left_paper(own_name + '! ', own_name + '!', '');
-            200:
+            quarter_final:
               left_paper('UTTER MAGIC!', '', '');
-            8:
+            last_16:
               left_paper(own_name, 'CAN DO IT!', '');
           else
-            if (fixture_absolute_margin(match) < 3) and (match_stats[side, 8] > 0) then
+            if (fixture_absolute_margin(match) < 3) and (match_stats[side, red_cards] > 0) then
               report_sending_off
             else if fixture_absolute_margin(match) = 0 then
             begin
@@ -480,13 +487,13 @@ var
           end
         else
           case kind of
-            203:
+            world_final:
               left_paper('SO NEAR', 'AND YET', 'SO FAR!');
-            103:
+            continental_final:
               left_paper('BETTER LUCK', 'NEXT TIME', manager_name + '!');
-            201, 200, 8:
+            world_semi, quarter_final, last_16:
               left_paper('WORLD CUP', 'HOPES DASHED!', '');
-            101:
+            continental_semi:
               left_paper(own_name, 'TRIP UP!', '');
           else
             if fixture_absolute_margin(match) = 0 then
@@ -513,7 +520,7 @@ var
                     left_paper(own_name, 'FORCE A DRAW', '');
                 end;
             end
-            else if (fixture_absolute_margin(match) < 3) and (match_stats[side, 8] > 0) then
+            else if (fixture_absolute_margin(match) < 3) and (match_stats[side, red_cards] > 0) then
               report_sending_off
             else
               case manager_standing of
@@ -589,23 +596,26 @@ var
     end;
   end;
 
-  { 1F4D }
+  { 1F4D. Own corners and shots on target, and the saves of the other goalkeeper, against the same of the opponent }
   function had_more_of_the_game: boolean;
   begin
-    had_more_of_the_game := match_stats[side, 0] + match_stats[side, 4] + match_stats[shortint(side = 0),
-        5] > match_stats[shortint(side = 0), 0] + match_stats[shortint(side = 0), 4] + match_stats[side, 5];
+    had_more_of_the_game := match_stats[side, corners] + match_stats[side, on_target]
+        + match_stats[shortint(side = 0), saves] > match_stats[shortint(side = 0), corners]
+        + match_stats[shortint(side = 0), on_target] + match_stats[side, saves];
   end;
 
-  { 26F2 }
+  { 26F2. The right paper: praise by the length of the winning streak, or what was wrong with a defeat; often advice
+    instead }
   procedure report_background;
 
-    { 2071 }
+    { 2071. Draws a position. If the best player of the pool there is stronger than the weakest one in the squad, the
+      paper asks for him. Not once the group matches of the finals have begun }
     function recommend_from_pool: boolean;
     var
-      v3: word;
-      v5: word;
-      v7: word;
-      v9: word;
+      strength: word;
+      i: word;
+      weakest: word;
+      candidate: word;
     begin
       with countries^[country] do
       begin
@@ -613,45 +623,45 @@ var
         recommend_from_pool := false;
         if not game_state^.advised[manager - 128] then
         begin
-          v3 := $FFFF;
-          for v5 := 1 to 20 do
+          strength := $FFFF;
+          for i := 1 to 20 do
           begin
-            with players^[squad[v5]] do
-              if (position = wanted_position) and not player_unavailable(squad[v5])
-                  and (player_strength(squad[v5]) < v3) then
+            with players^[squad[i]] do
+              if (position = wanted_position) and not player_unavailable(squad[i])
+                  and (player_strength(squad[i]) < strength) then
               begin
-                v3 := player_strength(squad[v5]);
-                v7 := squad[v5];
+                strength := player_strength(squad[i]);
+                weakest := squad[i];
               end;
           end;
-          if v3 < $FFFF then
+          if strength < $FFFF then
           begin
-            for v5 := pool_base[manager - 128] to pool_base[manager - 128] + 79 do
+            for i := pool_base[manager - 128] to pool_base[manager - 128] + 79 do
             begin
-              with players^[pool^[v5]] do
-                if (club_position = wanted_position) and (player_strength(pool^[v5]) > v3) then
+              with players^[pool^[i]] do
+                if (club_position = wanted_position) and (player_strength(pool^[i]) > strength) then
                 begin
-                  v3 := player_strength(pool^[v5]);
-                  v9 := pool^[v5];
+                  strength := player_strength(pool^[i]);
+                  candidate := pool^[i];
                 end;
             end;
-            with players^[v7] do
-              if player_strength(v7) < v3 then
+            with players^[weakest] do
+              if player_strength(weakest) < strength then
               begin
-                v3 := random_1_to_n(10);
-                case v3 of
+                strength := random_1_to_n(10);
+                case strength of
                   1..5:
-                    right_paper(advice[v3], player_name(v9) + ' AS', position_name[wanted_position]);
+                    right_paper(advice[strength], player_name(candidate) + ' AS', position_name[wanted_position]);
                   6:
-                    right_paper('GET RID OF', player_name(v7) + ' AND', 'TRY ' + player_name(v9));
+                    right_paper('GET RID OF', player_name(weakest) + ' AND', 'TRY ' + player_name(candidate));
                   7:
-                    right_paper(player_name(v9) + ' IS', 'MUCH BETTER THAN', player_name(v7));
+                    right_paper(player_name(candidate) + ' IS', 'MUCH BETTER THAN', player_name(weakest));
                   8:
-                    right_paper(position_name[wanted_position], player_name(v7), 'MUST GO !');
+                    right_paper(position_name[wanted_position], player_name(weakest), 'MUST GO !');
                   9:
-                    right_paper(player_name(v9), 'DESERVES', 'A GAME');
+                    right_paper(player_name(candidate), 'DESERVES', 'A GAME');
                   10:
-                    right_paper(player_name(v9), 'MUST GET', 'IN THE TEAM');
+                    right_paper(player_name(candidate), 'MUST GET', 'IN THE TEAM');
                 end;
                 recommend_from_pool := true;
               end;
@@ -665,11 +675,11 @@ var
       with countries^[country] do
         if winner = side then
           case kind of
-            203:
+            world_final:
               right_paper('WORLD CUP VICTORS', own_name, 'AND ' + manager_name);
-            103:
+            continental_final:
               right_paper(own_name, 'ARE READY TO TAKE', 'ON THE WORLD');
-            201, 101:
+            world_semi, continental_semi:
               right_paper(manager_name + ' TAKES', own_name, 'TO THE FINAL');
           else
             if not recommend_from_pool then
@@ -742,7 +752,7 @@ var
               6:
                 right_paper(own_name, 'COULD DO WITH A', 'FOOTBALL TEAM');
             end
-          else if match_stats[side, 3] + match_stats[side, 0] < 8 then
+          else if match_stats[side, shots] + match_stats[side, corners] < 8 then
             case random_1_to_n(3) of
               1:
                 right_paper(own_name, 'NEED TO', 'CREATE CHANCES');
@@ -751,7 +761,7 @@ var
               3:
                 right_paper(own_name, 'NEED A STRIKE', 'FORCE');
             end
-          else if score[shortint(side = 0)] > match_stats[side, 5] then
+          else if score[shortint(side = 0)] > match_stats[side, saves] then
             case random_1_to_n(3) of
               1:
                 right_paper(own_name, 'NEED A GOALKEEPER', '');
@@ -778,10 +788,10 @@ var
     end;
   end;
 
-  { 4DB7 }
+  { 4DB7. The bulletin: the headline, then the fans or the staff, and the board }
   procedure quote_reactions;
 
-    { 319B }
+    { 319B. A lost match with a standing of -11 or less costs the manager his job }
     procedure headline_and_sacking;
 
       { 2E1F }
@@ -799,15 +809,15 @@ var
         with countries^[country] do
           if winner = side then
             case kind of
-              203:
+              world_final:
                 headline(own_name, 'WIN THE WORLD CUP', '');
-              103:
+              continental_final:
                 headline(own_name + ' ARE', 'CHAMPIONS OF', continent_name[group]);
-              201:
+              world_semi:
                 headline(own_name, 'REACH THE WORLD', 'CUP FINAL');
-              101:
+              continental_semi:
                 headline(own_name + ' IN', continent_adjective[group], 'FINAL');
-              200:
+              quarter_final:
                 headline(own_name, 'REACH THE', 'SEMI FINALS');
             else
               if fixture_absolute_margin(match) = 0 then
@@ -855,7 +865,7 @@ var
                       + ' GOALS');
                 end;
             end
-          else if winner = 2 then
+          else if winner = no_winner then
           begin
             if had_more_of_the_game then
               case random_1_to_n(2) of
@@ -930,7 +940,7 @@ var
       end;
     end;
 
-    { 3CC8 }
+    { 3CC8. False when the fans have nothing to say }
     function quote_fans: boolean;
 
       { 3A5E }
@@ -955,13 +965,13 @@ var
           quote_fans := false;
           if winner = side then
             case kind of
-              203:
+              world_final:
                 say_fans('we rule the world!');
-              103:
+              continental_final:
                 say_fans('this is heaven!');
-              201:
+              world_semi:
                 say_fans('we can do it!');
-              101:
+              continental_semi:
                 say_fans('no problem!');
             else
               if fixture_absolute_margin(match) > 2 then
@@ -977,7 +987,7 @@ var
                   5:
                     say_fans('incredible!');
                 end
-              else if kind in set_union_A943 then
+              else if kind in knockout_kinds then
                 case random_1_to_n(6) of
                   1:
                     say_fans('glad we''re through');
@@ -996,7 +1006,7 @@ var
                     say_fans('good stuff');
                 end;
             end
-          else if (winner = 2) and (score[1] = 0) then
+          else if (winner = no_winner) and (score[1] = 0) then
             case random_1_to_n(3) of
               1:
                 say_fans('give us some goals');
@@ -1144,7 +1154,8 @@ var
           end;
     end;
 
-    { 4A87 }
+    { 4A87. The warnings of the board come from -6 on; otherwise it speaks of fouls, a win, a new best place or an
+      exit. False when it says nothing }
     function quote_board: boolean;
 
       { 47E6 }
@@ -1165,7 +1176,8 @@ var
       { 4865 }
       function too_many_fouls: boolean;
       begin
-        too_many_fouls := (match_stats[side, 6] > 10) or (match_stats[side, 8] > 1) or (match_stats[side, 7] > 2);
+        too_many_fouls := (match_stats[side, fouls] > 10) or (match_stats[side, red_cards] > 1)
+            or (match_stats[side, bookings] > 2);
       end;
     begin
       with match do
@@ -1185,7 +1197,7 @@ var
           else
             if too_many_fouls then
             begin
-              if kind = 1 then
+              if kind = friendly then
                 case random_coin_flip of
                   false:
                     say_board('"this dirty play', 'destroys the game"');
@@ -1216,7 +1228,7 @@ var
             else if (game_state^.best_place[game_state^.world_cup, manager - 128] < kind)
                 and (expected_place[game_state^.world_cup] < kind) then
               say_board('"' + manager_name, 'has done very well"')
-            else if kind in set_union_A943 then
+            else if kind in knockout_kinds then
               say_board('"a disappointing', 'exit"')
             else if opponent_is_weaker and random_coin_flip then
               say_board('"this is', 'not good enough"');
@@ -1255,13 +1267,14 @@ begin
     quote_reactions;
     report_background;
     show_news(false, (game_state^.best_place[game_state^.world_cup, countries^[country].manager - 128] < kind)
-        and (kind in set_union_A943), (winner = side) and (kind in [103, 203]));
+        and (kind in knockout_kinds), (winner = side) and (kind in [continental_final, world_final]));
     if sacked then
       unmanage_country(countries^[country].manager - 128);
   end;
 end;
 
-{ 57E5 }
+{ 57E5. At most one player retires at each call: first of the squad, unless the finals have begun or it is on tour,
+  then of the pool, from a place drawn at random. True when the user has been shown something }
 function retire_players(country_index: word): boolean;
 var
   i: word;
@@ -1333,7 +1346,7 @@ var
     end;
   end;
 
-  { 544D }
+  { 544D. Only a replacement for a player who was no better than his team is worth a line }
   procedure report_replacement;
   begin
     if promising then
@@ -1347,7 +1360,8 @@ var
       end;
   end;
 
-  { 54F0 }
+  { 54F0. He takes the position of the player who left. While fewer than 20 in squad and pool are young, he is made
+    young as well }
   procedure make_replacement(retired_player: word);
   var
     young: word;
@@ -1356,7 +1370,7 @@ var
     with players^[replacement] do
     begin
       make_player(replacement, country_index, players^[retired_player].club_position, 1);
-      age := replacement_age[shortint(club_position = 0)] + random_1_to_n(6) - random_1_to_n(6);
+      age := replacement_age[shortint(club_position = goalkeeper)] + random_1_to_n(6) - random_1_to_n(6);
       compute_ability(replacement);
       caps := 0;
       goals := 0;
@@ -1368,24 +1382,24 @@ var
         with countries^[country_index] do
         begin
           with players^[squad[i]] do
-            if age < young_age[shortint(club_position = 0)] + 4 then
+            if age < young_age[shortint(club_position = goalkeeper)] + 4 then
               inc(young);
         end;
       end;
       for i := pool_base[manager_index] to pool_base[manager_index] + 79 do
       begin
         with players^[pool^[i]] do
-          if age < young_age[shortint(club_position = 0)] + 4 then
+          if age < young_age[shortint(club_position = goalkeeper)] + 4 then
             inc(young);
       end;
       if young >= 20 then
         exit;
-      age := young_age[shortint(club_position = 0)] + random_1_to_n(3);
+      age := young_age[shortint(club_position = goalkeeper)] + random_1_to_n(3);
       compute_ability(replacement);
     end;
   end;
 
-  { 56F3 }
+  { 56F3. A player of the pool without a cap leaves without news }
   procedure replace_player(retired_player: word; announce: boolean);
   begin
     retire_players := announce;
@@ -1442,7 +1456,7 @@ begin
   end;
 end;
 
-{ 5978 }
+{ 5978. The World Cup, or the championship of the continent with its year }
 procedure name_championship(line: word; country_index: word);
 begin
   with game_state^ do
@@ -1456,7 +1470,8 @@ begin
     end;
 end;
 
-{ 5CF4 }
+{ 5CF4. Once before the first match in the groups of the finals the manager is told to choose his squad. True when he
+  was }
 function call_up_squad(country_index: word): boolean;
 var
   saved_manager: word;
@@ -1528,7 +1543,7 @@ begin
       turn := manager - 128;
       call_up_squad := false;
       if not advised[turn] and not called_up[turn] and find_next_managed_fixture
-          and (fixtures^[managers_fixture].kind in [3, 7]) then
+          and (fixtures^[managers_fixture].kind in [continental_groups, world_groups]) then
       begin
         report_call_up;
         call_up_squad := true;
@@ -1538,7 +1553,8 @@ begin
   end;
 end;
 
-{ 60CB }
+{ 60CB. At the beginning of a stage: qualified or not, the group and its opponents, and the chances by the sum of
+  their ratings. The place of the country in its own group is left out }
 procedure announce_stage(country_index: word);
 var
   phrase: string[20];
@@ -1550,7 +1566,7 @@ var
   rank: word;
   opponent: array[1..3] of word;
 
-  { 5DAF }
+  { 5DAF. A tour has the right paper for itself }
   function announce_tour: boolean;
   var
     unused_4: array[1..3] of byte;
@@ -1564,7 +1580,7 @@ var
     end;
   end;
 
-  { 5E6C }
+  { 5E6C. The ranks 17 to 24 and 25 to 32 are treated more kindly }
   procedure report_failure;
   begin
     with countries^[country_index] do
@@ -1693,7 +1709,7 @@ begin
   end;
 end;
 
-{ 6685 }
+{ 6685. After a final: the winner, and who scored most, if he has more than one goal }
 procedure report_final(var match: fixture_record);
 var
   winner_name: string[15];
@@ -1751,7 +1767,10 @@ begin
   show_news(false, false, false);
 end;
 
-{ 6CA7 }
+{ 6CA7. Plays the fixtures from next_fixture on, and stops after a match of a managed team. Played on the screen are
+  the matches marked for it, and the knock-out matches of the World Cup and of the continents with a manager; the user
+  is asked first, except in a marked match of a managed team. All others are calculated. The first group match in the
+  finals ends the changes to the squad }
 procedure play_fixtures;
 var
   unused_1: array[1..1] of byte;
@@ -1762,7 +1781,8 @@ var
   i: word;
   continent_managed: array[1..4] of boolean;
 
-  { 6970 }
+  { 6970. Calculates one fixture. The result is shown by itself if the match could have been watched, otherwise in a
+    running list, whose speed the arrow keys change }
   procedure simulate_fixture;
   var
     side: shortint;
@@ -1774,7 +1794,7 @@ var
     begin
       with game_state^ do
       begin
-        watched := score[0] = 254;
+        watched := score[0] = to_watch;
         quick_result_silent(fixtures^[next_fixture]);
         update_fixture_player_state(fixtures^[next_fixture]);
         credit_silent_match_scorers(fixtures^[next_fixture]);
@@ -1831,7 +1851,7 @@ var
     end;
   end;
 
-  { 6C21 }
+  { 6C21. Waits for a key first if the list of results is still on the screen }
   function wants_to_watch(ask: boolean): boolean;
   begin
     with game_state^ do
@@ -1861,11 +1881,11 @@ begin
       with fixtures^[next_fixture] do
       begin
         managed := false;
-        if (score[0] = 254) and wants_to_watch(not is_managed(team[1]) and not is_managed(team[0]))
-            or (kind in set_const_695A) and wants_to_watch(true) or continent_managed[countries^[team[1]].group]
-            and (kind in set_const_697A) and wants_to_watch(true) then
+        if (score[0] = to_watch) and wants_to_watch(not is_managed(team[1]) and not is_managed(team[0]))
+            or (kind in world_knockout) and wants_to_watch(true) or continent_managed[countries^[team[1]].group]
+            and (kind in continental_cup) and wants_to_watch(true) then
         begin
-          if kind in [3, 7] then
+          if kind in [continental_groups, world_groups] then
             for side := 0 to 1 do
               if is_managed(team[side]) then
               begin
@@ -1875,12 +1895,12 @@ begin
           for side := 0 to 1 do
             if is_managed(team[side]) then
               managed := true;
-          if kind = 0 then
+          if kind = cancelled then
             prepare_unplayed_match(fixtures^[next_fixture])
           else
           begin
             run_match(fixtures^[next_fixture]);
-            if managed and (fixtures^[next_fixture].kind <> 1) then
+            if managed and (fixtures^[next_fixture].kind <> friendly) then
               for side := 0 to 1 do
                 add_manager_delta(countries^[team[side]].manager, fixture_confidence_delta(fixtures^[next_fixture],
                     side));
@@ -1896,7 +1916,7 @@ begin
         end
         else
           simulate_fixture;
-        if (kind = 203) or (kind = 103) and continent_managed[countries^[team[1]].group] then
+        if (kind = world_final) or (kind = continental_final) and continent_managed[countries^[team[1]].group] then
           report_final(fixtures^[next_fixture - 1]);
       end;
     end;
@@ -1904,13 +1924,14 @@ begin
   end;
 end;
 
-{ 7072 }
+{ 7072. A limit of two years, switched off by the author; presumably for a trial version }
 function trial_is_over: boolean;
 begin
   trial_is_over := false and (game_state^.years >= 2);
 end;
 
-{ 70B9 }
+{ 70B9. All managers are done: plays on, and when no fixture is left ends the stage, draws up the next one and tells
+  every manager about it }
 procedure play_round;
 var
   i: word;
@@ -1925,21 +1946,21 @@ begin
     if trial_is_over then
       exit;
     run_stage;
-    if stage in [2..3, 5, 7] then
+    if stage in [continental_qualifying..continental_groups, world_qualifying, world_groups] then
       for i := 1 to managers do
         if not gone[i] then
           announce_stage(team_table^[i + 128].country);
   end;
 end;
 
-{ 724A }
+{ 724A. The left side of the main menu: the manager, his country, and the next opponent }
 procedure draw_manager;
 var
   country_index: word;
   opponent: word;
   title: string[20];
 
-  { 715E }
+  { 715E. The rank in the world, then the continent and the rank there }
   procedure draw_ranks(country_index: word; row: word);
   var
     attr: word;
@@ -1982,7 +2003,7 @@ begin
         draw_country_name(opponent, 17, 3);
         draw_ranks(opponent, 19);
         title := fixture_kind_title(fixtures^[managers_fixture].kind);
-        if (kind <> 0) and ((kind = 1) or not stage_uses_finals_table) then
+        if (kind <> cancelled) and ((kind = friendly) or not stage_uses_finals_table) then
           title := title + ' ' + home_or_away[shortint(team[1] = country_index)];
         write_at_attr(7, title, 22, 3, back_screen);
       end;
@@ -1990,7 +2011,8 @@ begin
   end;
 end;
 
-{ 7439 }
+{ 7439. Every manager has his turn. "Play next game" goes to the next one, and after the last one to the matches;
+  before that a retirement or the call for the squad may keep him in the menu }
 procedure main_menu_loop;
 var
   i: word;

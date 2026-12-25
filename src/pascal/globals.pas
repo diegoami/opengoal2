@@ -6,6 +6,72 @@
 unit globals;
 interface
 uses utility;
+const
+  { The kinds of match. The stages of the game, 2 to 8, have the number of the kind that is played in them. }
+  cancelled = 0;
+  friendly = 1;
+  continental_qualifying = 2;
+  continental_groups = 3;
+  continental_knockout = 4;                    { as a stage; its matches are of the kinds 101 to 103 }
+  world_qualifying = 5;
+  play_off = 6;
+  world_groups = 7;
+  last_16 = 8;                                 { as a stage, all of the World Cup from here to the final }
+  continental_semi = 101;
+  continental_third = 102;                     { the match for the third place }
+  continental_final = 103;
+  quarter_final = 200;                         { only the World Cup has them }
+  world_semi = 201;
+  world_third = 202;
+  world_final = 203;
+  { In place of the first score, before the match }
+  to_watch = 254;                              { it may be watched }
+  to_calculate = 255;                          { only its result will be shown }
+  { fixture_record.winner, beside the two sides }
+  no_winner = 2;
+  { The positions, as in position_name }
+  goalkeeper = 0;
+  sweeper = 1;
+  centre_back = 2;
+  left_back = 3;
+  right_back = 4;
+  defensive_midfield = 5;
+  central_midfield = 6;
+  left_midfield = 7;
+  right_midfield = 8;
+  forward_midfield = 9;
+  left_winger = 10;
+  right_winger = 11;
+  centre_forward = 12;
+  striker = 13;
+  { The bits of country_record.team_tactics, as in tactic_name; the first four also of player_record.tactics, where
+    the bits 5 to 8 say that the player has his own }
+  push_forward = 1;
+  quick_pass = 2;
+  long_passes = 3;
+  go_in_hard = 4;
+  full_pitch = 5;
+  stand_ground = 6;
+  offside_trap = 7;
+  man_to_man = 8;
+  { The bits of player_record.status that are known }
+  substituted = 3;
+  booked_before = 4;                           { in an earlier match; with a second one he is suspended }
+  booked = 5;
+  sent_off = 6;
+  has_own_mark = 7;                            { the manager has told him whom to mark }
+  suspended = 8;
+  { The rows of match_stats, as the summary of the match lists them }
+  corners = 0;
+  free_kicks = 1;
+  penalties = 2;
+  shots = 3;
+  on_target = 4;
+  saves = 5;
+  fouls = 6;
+  bookings = 7;
+  red_cards = 8;
+  injuries = 9;                                { not shown }
 type
   string10 = string[10];
   string12 = string[12];
@@ -35,7 +101,7 @@ type
   squad_array = array[1..20] of word;          { player numbers }
   country_record = record                      { 191 bytes }
     squad: squad_array;
-    last_group_rank, last_world_rank: byte;
+    best_group_rank, best_world_rank: byte;
     group_rank: byte;                          { +2A: 1..32 on its continent }
     world_rank: byte;                          { +2B: 1..128 }
     group: byte;                               { +2C: the continent, 1..4 }
@@ -983,9 +1049,10 @@ const
   continent_colour: array[1..4] of byte = (14, 3, 2, 12);
   continent_adjective: array[1..4] of string[10] = ('EUROPEAN', 'AMERICAN', 'AFRICAN', 'ASIAN');
   class_first_fixture: array[0..1] of word = (1, 1361);
-  decider_kinds: number_set = [4, 8..203];
-  set_const_695A: number_set = [8, 200..201, 203];
-  set_const_697A: number_set = [101, 103];
+  decider_kinds: number_set = [continental_knockout, last_16..world_final];
+  { the knock-out matches that may be watched, without those for the third place }
+  world_knockout: number_set = [last_16, quarter_final..world_semi, world_final];
+  continental_cup: number_set = [continental_semi, continental_final];
   name_colour: array[0..13] of byte = (2, 12, 12, 12, 12, 3, 3, 3, 3, 3, 3, 3, 14, 14);
   position_glyph: array[0..13] of char = 'GSCBBD'#128'MMFWW'#155'$';
   position_name: array[0..13] of string[18] = ('goalkeeper', 'sweeper', 'centre back', 'left back', 'right back',
@@ -1078,6 +1145,6 @@ var
   honours: honour_table_ptr;                     { by manager: the players with the most caps, and the most goals }
   records: honour_table_ptr;
   scorers: ^scorer_array;                        { by continent, 5 for the World Cup }
-  set_union_A943: number_set;
+  knockout_kinds: number_set;                    { both: world_knockout and continental_cup }
 implementation
 end.

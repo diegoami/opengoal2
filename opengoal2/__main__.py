@@ -72,6 +72,7 @@ def do_build(*flags, name="GOAL.EXE"):
 
 
 def do_compile():
+    compiled = pascal.sources_sha256()
     data, game = pascal.compile_game()
     exe.BUILD.mkdir(exist_ok=True)
     (exe.BUILD / "COMPILED.EXE").write_bytes(data)
@@ -92,7 +93,7 @@ def do_compile():
     if not (same and fixed):
         raise SystemExit("compile: the program does not match the original")
     routines = [r["address"] for r in progress.read_routines() if r["unit"] == "game"]
-    (progress.INVENTORY / "pascal.json").write_text(json.dumps({"routines": routines} | pascal.author_bytes(game), indent=1) + "\n")
+    (progress.INVENTORY / "pascal.json").write_text(json.dumps({"sources_sha256": compiled, "routines": routines} | pascal.author_bytes(game), indent=1) + "\n")
 
 
 def compare(path, p, routines):
