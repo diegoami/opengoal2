@@ -3,9 +3,9 @@
       ours, many of
   them after goal2-archaeology's. }
 {$V-}
-unit u000e;
+unit news;
 interface
-uses crt, dos, u214b, globals;
+uses crt, dos, utility, globals;
 const
   { the tune that greets a success }
   tune: array[1..16] of note = (
@@ -31,7 +31,7 @@ procedure welcome_new_manager(country_index: word);
 procedure main_menu_loop;
 
 implementation
-uses u16d6, u1771, u0791;
+uses helpview, manage, matchday;
 { 0000 }
 procedure choose_matches_to_watch;
 var

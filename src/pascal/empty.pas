@@ -1,5 +1,5 @@
 { Unit 2138: its initialisation part is empty. }
-unit u2138;
+unit empty;
 interface
 implementation
 begin

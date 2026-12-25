@@ -1,11 +1,11 @@
 { The types and the global data shared by the units: the screens, texts and tables, and the state of the game.
-  A packed screen is named for its place in the data segment; its format is explained in u214b.
+  A packed screen is named for its place in the data segment; its format is explained in utility.
 
   The order of the declarations is that of the original, and each const or var starts a block of its own at an even
   address: the compiled data depend on both. }
 unit globals;
 interface
-uses u214b;
+uses utility;
 type
   string10 = string[10];
   string12 = string[12];

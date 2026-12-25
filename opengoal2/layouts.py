@@ -73,7 +73,7 @@ def _read_sources():
     """Names, parameter types and globals of the units already recovered."""
     names = (ROOT / "src/include/names.inc").read_text()
     offsets = {m[1].lower(): int(m[2], 16) for m in re.finditer(r"^(\w+)\s+equ 0x([0-9A-F]{4})\b", names, re.M)}
-    for unit in ("u214b", "u16d6"):
+    for unit in ("utility", "helpview"):
         text = (ROOT / "src/pascal" / f"{unit}.pas").read_text()
         part = re.sub(r"\{[^}]*\}", "", text.split("\nimplementation")[0])
         for m in re.finditer(r"^  ([\w, ]+): (?:(array\[(\d+)\.\.(\d+)\] of )?(.+?))( = |;)", part, re.M):

@@ -79,7 +79,7 @@ def do_compile():
     image = exe.load_original()[1].image if exe.ORIGINAL.exists() else None
     names = {int(r["address"][:4], 16) * 16 + int(r["address"][5:], 16): f"{r['address']} {r['name']}" for r in progress.read_routines()}
     for p in pascal.pieces(game):
-        print(f"{p.name:10s} {len(p.code):6d} bytes  {'matches' if p.matches else 'DIFFERS'}")
+        print(f"{p.name:13s} {len(p.code):6d} bytes  {'matches' if p.matches else 'DIFFERS'}")
         if not p.matches and image:
             at = next((i for i, x in enumerate(p.code) if x != image[p.start + i]), len(p.code))
             routine = names[max(n for n in names if n <= p.start + at)] if not p.name.endswith("data") else f"2581:{at:04X}"

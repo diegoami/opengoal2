@@ -8,9 +8,9 @@
   A match is watched (watched_match_engine), or calculated minute by minute (quick_match_engine), or only its result is drawn
   (quick_result_silent). }
 {$V-}
-unit u0791;
+unit matchday;
 interface
-uses crt, dos, u214b, globals;
+uses crt, dos, utility, globals;
 
 type
   point = record                               { a place on the pitch, from its centre }
@@ -397,7 +397,7 @@ procedure run_match(var fixture: fixture_record);
 
 
 implementation
-uses u16d6, u1771;
+uses helpview, manage;
 
 procedure assign_start_posts; forward;
 function taker_squad_index(side_index: shortint; role: word): word; forward;

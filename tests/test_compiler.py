@@ -25,13 +25,13 @@ class Compiler(unittest.TestCase):
         """The same sum with its operands exchanged has the same value but other code."""
         with tempfile.TemporaryDirectory() as folder:
             changed = Path(shutil.copytree(pascal.SOURCES, Path(folder, "pascal")))
-            unit = changed / "u1771.pas"
+            unit = changed / "manage.pas"
             text = unit.read_text()
             other = text.replace("(33 - group_rank) * (5 - group)", "(5 - group) * (33 - group_rank)")
             self.assertNotEqual(text, other)
             unit.write_text(other)
             with mock.patch.object(pascal, "SOURCES", changed):
-                self.assertEqual([p.name for p in pascal.pieces(pascal.compile_game()[1]) if not p.matches], ["1771 U1771"])
+                self.assertEqual([p.name for p in pascal.pieces(pascal.compile_game()[1]) if not p.matches], ["1771 MANAGE"])
 
     def test_a_changed_constant_is_reported(self):
         with tempfile.TemporaryDirectory() as folder:
