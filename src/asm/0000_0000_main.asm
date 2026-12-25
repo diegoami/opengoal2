@@ -16,10 +16,10 @@
 r_0000_0000:
         callf 23E4, system_init
         callf 2382, crt_init
-        callf 214B, unit_214b_init
-        callf 2139, allocate_arrays
-        callf 2138, unit_2138_init
-        callf 0791, unit_0791_init
+        callf 214B, utility_start
+        callf 2139, memory_start
+        callf 2138, empty_start
+        callf 0791, matchday_start
         push bp
         mov bp, sp
         sub sp, strict byte 2

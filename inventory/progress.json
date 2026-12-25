@@ -17,7 +17,8 @@
     "discovered": 726,
     "runtime_units": 117,
     "game_units": 609,
-    "named_from_archaeology": 671,
+    "named_in_pascal": 609,
+    "library_named_from_archaeology": 117,
     "in_hand_understood_assembly": 8,
     "in_pascal_byte_matching": 609
   },

@@ -1,4 +1,5 @@
-"""Draft Pascal from Turbo Pascal 5.5 code: a help for recovering a unit, not part of the build.
+"""Historical: the tool that drafted src/pascal from Turbo Pascal 5.5 code. The source is complete, and neither the build nor the
+checks use this; it is kept to show how the source was found, and for another program of that compiler.
 
     python3 -m opengoal2 lift SSSS [OOOO ...]
 

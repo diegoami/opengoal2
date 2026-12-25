@@ -6,7 +6,7 @@
   build     assemble the disassembly in src and the run-time library into build/GOAL.EXE; does not open the original
   verify    compare both programs and every routine with the original                           (private input)
   progress  print the inventory
-  lift SSSS [OOOO ...]   draft Pascal for a unit from src/units (lift.py)
+  lift SSSS [OOOO ...]   historical: drafts Pascal from src/units, as was done to find the source (lift.py)
   scenarios [match] [season] [champions] [save]   play both programs in step, compare memory     (private input)
   play      run the original and the rebuilt program in DOSBox and compare the screens           (private input)
 """
