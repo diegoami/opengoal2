@@ -1,8 +1,8 @@
 { Unit 2139: allocates the heap arrays. The first five hold the first five blocks of GOAL.DAT. }
-unit u2139;
+unit memory;
 interface
 implementation
-uses globals, u214b;
+uses globals, utility;
 begin
   get_mem_zeroed(country_names, $810);
   get_mem_zeroed(player_names, $8387);

@@ -95,8 +95,8 @@ class Linked:
         return cls(exe[h["header_paragraphs"] * 16:], rel, symbols, segments, data)
 
 
-UNITS = {"GOAL": 0x0000, "U000E": 0x000E, "U0791": 0x0791, "U16D6": 0x16D6, "U1771": 0x1771, "U2138": 0x2138, "U2139": 0x2139,
-         "U214B": 0x214B, "DOS": 0x235C, "CRT": 0x2382, "SYSTEM": 0x23E4}
+UNITS = {"GOAL": 0x0000, "NEWS": 0x000E, "MATCHDAY": 0x0791, "HELPVIEW": 0x16D6, "MANAGE": 0x1771, "EMPTY": 0x2138, "MEMORY": 0x2139,
+         "UTILITY": 0x214B, "DOS": 0x235C, "CRT": 0x2382, "SYSTEM": 0x23E4}
 DATA = 0x2581
 
 

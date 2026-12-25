@@ -17,16 +17,18 @@ patched or added afterwards. The result is an uncompressed EXE that runs in DOSB
 - 144,832 are the code of all 609 routines the author wrote, and 31,530 their constants: texts, tables, packed screens;
 - 8,854 are Borland's run-time library, which the compiler links from the user's `TURBO.TPL`; it is never committed.
 
-| Unit | What |
-| --- | --- |
-| `goal.pas` | the main program |
-| `u000e.pas` | news, bulletins, the main menu |
-| `u0791.pas` | the match: engine, pitch, commentary, action replay, line-ups. Written with Turbo Pascal 5.5 objects |
-| `u16d6.pas` | the help viewer |
-| `u1771.pas` | countries, squads, players, tactics, fixtures, competitions, saved games |
-| `globals.pas` | shared types, tables, screens and the state of the game |
-| `u214b.pas` | screens, prompts, keys, files, printing, sound, random numbers |
-| `u2138.pas`, `u2139.pas` | an empty unit; the heap |
+| File in `src/pascal/` | Segment | What |
+| --- | --- | --- |
+| `goal.pas` | 0000 | the main program |
+| `matchday.pas` | 0791 | the match: engine, pitch, commentary, action replay, line-ups. Written with Turbo Pascal 5.5 objects |
+| `manage.pas` | 1771 | countries, squads, players, tactics, fixtures, competitions, saved games |
+| `news.pas` | 000E | news, bulletins, the main menu |
+| `globals.pas` | | shared types, tables, screens and the state of the game; no code |
+| `utility.pas` | 214B | screens, prompts, keys, files, printing, sound, random numbers |
+| `helpview.pas` | 16D6 | the help viewer |
+| `memory.pas`, `empty.pas` | 2139, 2138 | the heap; a unit without content |
+
+The segment is where the unit stands in the original program. The comment before each routine gives its offset there.
 
 What a compiled program does not keep is not recovered but ours: the names, the comments, the names of the units, and the split of some
 declarations. Conditions that the author had switched off with constants show as `true` and `false`. The packed file that was sold (LZEXE 0.91) is not reproduced.

@@ -5,7 +5,7 @@
     is that of its
   first character. The screen shows 24 lines, rows 1 to 24, and a status line. }
 {$V-}
-unit u16d6;
+unit helpview;
 interface
 type
   text_buffer = array[0..39999] of char;
@@ -55,7 +55,7 @@ procedure search(var line_ends, distance: word; var pattern, from, upto; exact: 
 procedure show_help;
 
 implementation
-uses crt, dos, u214b;
+uses crt, dos, utility;
 type
   string_ptr = ^string;
 

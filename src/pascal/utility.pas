@@ -4,7 +4,7 @@
 
   Screens are 80 x 25 text cells. A packed screen is a word (the first cell, from 1), a byte (rows), a byte (columns), then
   character codes; $FF n sets the attribute to n, 0 n repeats the last cell n times. }
-unit u214b;
+unit utility;
 interface
 uses crt, dos;
 type

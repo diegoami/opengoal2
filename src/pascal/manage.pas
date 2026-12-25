@@ -1,8 +1,8 @@
 { Unit 1771: the state of the game: countries, squads, players, tactics, fixtures, the competitions, and saved games. }
 {$V-}
-unit u1771;
+unit manage;
 interface
-uses crt, dos, u214b, globals;
+uses crt, dos, utility, globals;
 
 const
   game_changed: boolean = true;

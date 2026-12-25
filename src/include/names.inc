@@ -47,7 +47,7 @@ set_const_695A         equ 0x695A   ; 32-byte set constant
 set_const_697A         equ 0x697A   ; 32-byte set constant
 set_union_A943         equ 0xA943   ; 32-byte set variable
 
-; Globals of unit 214B (declared and explained in src/pascal/u214b.pas)
+; Globals of unit 214B (declared and explained in src/pascal/utility.pas)
 message_attr           equ 0x7922
 highlight_attr         equ 0x7923
 alert_attr             equ 0x7924
@@ -78,7 +78,7 @@ muted                  equ 0xA9FC
 this_year                   equ 0xA9FD
 delay_count            equ 0xA9FF
 
-; Globals of unit 16D6 (src/pascal/u16d6.pas)
+; Globals of unit 16D6 (src/pascal/helpview.pas)
 line_end               equ 0x0AEC
 top_line               equ 0x0AEE
 top_offset             equ 0x0AF0
@@ -119,7 +119,7 @@ position_name          equ 0x69B6
 continent_name         equ 0x6E9A
 home_or_away           equ 0x6EBA
 
-; Globals of unit 000E (src/pascal/u000e.pas)
+; Globals of unit 000E (src/pascal/news.pas)
 tune                   equ 0x0002
 wanted_position        equ 0x0022
 advice                 equ 0x0024
