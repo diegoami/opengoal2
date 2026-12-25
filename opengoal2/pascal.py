@@ -109,6 +109,23 @@ class Piece:
     matches: bool
 
 
+def routine_names(unit: str) -> list[str]:
+    """The routines of a unit in the order of their code: that of the source, a nested routine before the one around it, and the
+    statements of the unit itself last."""
+    body = re.split(r"^implementation$", (SOURCES / f"{unit.lower()}.pas").read_text(), flags=re.M)[-1]
+    body = re.sub(r"'[^'\n]*'", "''", re.sub(r"\{[^}]*\}", "", body))
+    names, around = [], []
+    for m in re.finditer(r"^( *)(?:procedure|function) ([\w.]+)\s*(?:\([^)]*\))?\s*(?::\s*\w+)?\s*;(?:\s*(forward);)?", body, re.M):
+        if not m[3]:
+            while around and len(around[-1][0]) >= len(m[1]):
+                names.append(around.pop()[1])
+            around.append((m[1], m[2]))
+    names += [name for _, name in reversed(around)]
+    if re.search(r"^begin\n(?:(?!^end;).*\n)*end\.", body, re.M):
+        names.append("main_program" if unit == "GOAL" else f"{unit.lower()}_start")
+    return names
+
+
 def sources_sha256() -> dict[str, str]:
     """What `make compile` records of the sources it has found to give the original, so that a change made without it shows."""
     return {p.name: sha256(p.read_bytes()) for p in sorted(SOURCES.glob("*.pas")) if p.name != "library.pas"}

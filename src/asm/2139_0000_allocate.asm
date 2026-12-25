@@ -1,7 +1,7 @@
 ;@range 2139:0000-0115
 ; A unit's initialisation: allocates the sixteen heap arrays with get_mem_zeroed(var p; size), then
-; set_union_A943 := set_const_695A + set_const_697A. The first five sizes are the first five blocks of GOAL.DAT.
-allocate_arrays:
+; knockout_kinds := world_knockout + continental_cup. The first five sizes are the first five blocks of GOAL.DAT.
+memory_start:
         push bp
         mov bp, sp
         sub sp, strict byte 0x20
@@ -104,17 +104,17 @@ allocate_arrays:
         lea di, [bp-0x20]
         push ss
         push di
-        mov di, set_const_695A
+        mov di, world_knockout
         push ds
         push di
         mov ax, 0x20
         push ax
         callf 23E4, set_load
-        mov di, set_const_697A
+        mov di, continental_cup
         push ds
         push di
         callf 23E4, set_union
-        mov di, set_union_A943
+        mov di, knockout_kinds
         push ds
         push di
         mov ax, 0x20

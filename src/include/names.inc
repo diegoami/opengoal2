@@ -1,51 +1,51 @@
 ; Names used by the committed sources. Routine names start from goal2-archaeology's annotations at 272639d4
 ; (static/goal-exe/annotations/); the committed file that uses a name states what was checked here.
-%define main_menu_loop         r_000E_7439
-%define announce_stage         r_000E_60CB
-%define welcome_new_manager    r_000E_68A4
-%define unit_0791_init         r_0791_F3F2
-%define ask_load_saved_game    r_1771_080C
-%define country_rating         r_1771_10E7
-%define set_managed_countries  r_1771_2D15
-%define run_stage              r_1771_76B1
-%define init_new_game          r_1771_9B85
-%define unit_2138_init         r_2138_0000
-%define allocate_arrays        r_2139_0000
-%define random_step            r_214B_0688
-%define random_1_to_n          r_214B_06B1
-%define random_is_one          r_214B_06D0
-%define random_coin_flip       r_214B_06FA
-%define get_mem_zeroed         r_214B_0A62
-%define draw_title_screen      r_214B_179C
-%define unit_214b_init         r_214B_206A
-%define crt_init               r_2382_0000
-%define system_init            r_23E4_0000
-%define system_halt            r_23E4_00D8
-%define set_load               r_23E4_0831
-%define set_union              r_23E4_0900
-%define set_store              r_23E4_08BF
+%define main_menu_loop r_000E_7439
+%define announce_stage r_000E_60CB
+%define welcome_new_manager r_000E_68A4
+%define matchday_start r_0791_F3F2
+%define ask_load_saved_game r_1771_080C
+%define country_rating r_1771_10E7
+%define set_managed_countries r_1771_2D15
+%define run_stage r_1771_76B1
+%define init_new_game r_1771_9B85
+%define empty_start r_2138_0000
+%define memory_start r_2139_0000
+%define random_step r_214B_0688
+%define random_1_to_n r_214B_06B1
+%define random_is_one r_214B_06D0
+%define random_coin_flip r_214B_06FA
+%define get_mem_zeroed r_214B_0A62
+%define draw_title_screen r_214B_179C
+%define utility_start r_214B_206A
+%define crt_init r_2382_0000
+%define system_init r_23E4_0000
+%define system_halt r_23E4_00D8
+%define set_load r_23E4_0831
+%define set_union r_23E4_0900
+%define set_store r_23E4_08BF
 
 ; Data-segment offsets (DS = 2581)
 manager_loop           equ 0x7B68   ; word: loop variable of the main program
-country_names            equ 0x9B68   ; far ptr, 0x810 bytes
-player_names            equ 0x9B6C   ; far ptr, 0x8387 bytes
-initials            equ 0x9B70   ; far ptr, 0xBF5 bytes
-manager_names            equ 0x9B74   ; far ptr, 0x6DB bytes
-manager_initials            equ 0x9B78   ; far ptr, 0x87 bytes
+country_names          equ 0x9B68   ; far ptr, 0x810 bytes
+player_names           equ 0x9B6C   ; far ptr, 0x8387 bytes
+initials               equ 0x9B70   ; far ptr, 0xBF5 bytes
+manager_names          equ 0x9B74   ; far ptr, 0x6DB bytes
+manager_initials       equ 0x9B78   ; far ptr, 0x87 bytes
 countries              equ 0xA917   ; far ptr to 191-byte records, index 1..128
 players                equ 0xA91B   ; far ptr to 20-byte records
 team_table             equ 0xA91F   ; far ptr to 3-byte records; byte 0 of record 128+m is manager m's country
 game_state             equ 0xA923   ; far ptr; byte 0 is the number of managers
-pool        equ 0xA927   ; far ptr, purpose not established here
-fixtures        equ 0xA92B   ; far ptr, purpose not established here
-country_fixtures        equ 0xA92F   ; far ptr, purpose not established here
-group_tables        equ 0xA933   ; far ptr, purpose not established here
-honours                equ 0xA937   ; far ptr, purpose not established here
-records                equ 0xA93B   ; far ptr, purpose not established here
-scorers        equ 0xA93F   ; far ptr, purpose not established here
-set_const_695A         equ 0x695A   ; 32-byte set constant
-set_const_697A         equ 0x697A   ; 32-byte set constant
-set_union_A943         equ 0xA943   ; 32-byte set variable
+pool                   equ 0xA927   ; far ptr: src/pascal/globals.pas
+fixtures               equ 0xA92B   ; far ptr: src/pascal/globals.pas
+country_fixtures       equ 0xA92F   ; far ptr: src/pascal/globals.pas
+group_tables           equ 0xA933   ; far ptr: src/pascal/globals.pas
+honours                equ 0xA937   ; far ptr: src/pascal/globals.pas
+records                equ 0xA93B   ; far ptr: src/pascal/globals.pas
+scorers                equ 0xA93F   ; far ptr: src/pascal/globals.pas
+world_knockout         equ 0x695A   ; 32-byte set constant
+continental_cup        equ 0x697A   ; 32-byte set constant
+knockout_kinds         equ 0xA943   ; 32-byte set variable
 
 ; Globals of unit 214B (declared and explained in src/pascal/utility.pas)
 message_attr           equ 0x7922
@@ -75,7 +75,7 @@ last_key               equ 0xA977
 rng_word_ptr           equ 0xA978
 unused_A97C            equ 0xA97C
 muted                  equ 0xA9FC
-this_year                   equ 0xA9FD
+this_year              equ 0xA9FD
 delay_count            equ 0xA9FF
 
 ; Globals of unit 16D6 (src/pascal/helpview.pas)
@@ -439,9 +439,9 @@ list_title_column      equ 0x0AC0
 list_first_row         equ 0x0AC2
 list_step              equ 0x0AC4
 on_off                 equ 0x0AC6
-menu_item_row              equ 0x0ACE
-menu_item_column            equ 0x0AD8
-menu_item_width            equ 0x0AE2
+menu_item_row          equ 0x0ACE
+menu_item_column       equ 0x0AD8
+menu_item_width        equ 0x0AE2
 viewing_file           equ 0x0C21
 decider_kinds          equ 0x693A
 facing_slot            equ 0x0A92

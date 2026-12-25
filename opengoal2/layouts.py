@@ -1,4 +1,4 @@
-"""What the lifter knows of the game's data and routines. Offsets are in the original.
+"""Historical, like lift.py: what the lifter knows of the game's data and routines. Offsets are in the original.
 
 Field names start from goal2-archaeology's annotations at 272639d4; src/pascal/globals.pas is the declaration that counts.
 RECORDS: name -> [(offset, field, type, ((stride, low bound, count), ...))]

@@ -1,6 +1,7 @@
 """Tests that need no private file: synthetic fixtures and the committed sources."""
 import json
 from pathlib import Path
+import re
 import struct
 import subprocess
 import tempfile
@@ -204,6 +205,18 @@ class Repository(unittest.TestCase):
         """Without Turbo Pascal this cannot compile the source; it tells that a change has not been through `make compile`."""
         recorded = json.loads((progress.INVENTORY / "pascal.json").read_text())["sources_sha256"]
         self.assertEqual(pascal.sources_sha256(), recorded, "src/pascal has changed: run `make compile` and commit inventory/pascal.json")
+
+    def test_routines_have_the_names_of_the_pascal(self):
+        rows = [r for r in progress.read_routines() if r["unit"] == "game"]
+        for unit, seg in pascal.UNITS.items():
+            if seg in emit.RUNTIME:
+                continue
+            here = {r["address"][5:]: r["name"] for r in rows if r["address"].startswith(f"{seg:04X}:")}
+            with self.subTest(unit):
+                self.assertEqual(list(here.values()), pascal.routine_names(unit), "run `make analyze`")
+                source = (pascal.SOURCES / f"{unit.lower()}.pas").read_text()
+                for offset, name in re.findall(r"\{ ([0-9A-F]{4})\b[^}]*\}\s*(?:procedure|function) ([\w.]+)", source):
+                    self.assertEqual(here[offset], name, f"{unit}:{offset}")
 
     def test_pascal_lines_fit_the_compiler(self):
         for path in pascal.SOURCES.glob("*.pas"):
