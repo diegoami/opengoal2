@@ -61,6 +61,19 @@ const
   sent_off = 6;
   has_own_mark = 7;                            { the manager has told him whom to mark }
   suspended = 8;
+  { The skills, as the screen of a player lists them }
+  keeping = 1;
+  kicking = 2;
+  tackling = 3;
+  heading = 4;
+  man_marking = 5;
+  passing = 6;
+  crossing = 7;
+  feinting = 8;
+  control = 9;
+  dribbling = 10;
+  shooting = 11;
+  penalty_kicks = 12;
   { The rows of match_stats, as the summary of the match lists them }
   corners = 0;
   free_kicks = 1;
@@ -159,7 +172,7 @@ type
     world_host: word;
     years, year: word;
     stage: byte;
-    option_3D: byte;
+    rounds_left: byte;
     result_delay: byte;                        { 0..5, times 50 ms after a result }
     pace: byte;
     world_cup: shortint;                       { 1 in a World Cup year, 0 in one of the continental championships }

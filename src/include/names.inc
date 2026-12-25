@@ -267,7 +267,7 @@ newest_line            equ 0x80EE
 scorer_count           equ 0x80F0
 half_count             equ 0x80F6
 exact_pass             equ 0x80FA
-keeper_farther         equ 0x80FB
+shot_is_good           equ 0x80FB
 second_is_host         equ 0x80FC
 watched                equ 0x80FD
 pitch                  equ 0x80FE
@@ -367,7 +367,7 @@ line_list_place        equ 0x071C
 line_performance       equ 0x0720
 without_keeper         equ 0x0764
 taker_skill            equ 0x0766
-keeper_skill           equ 0x076A
+skill_has_extra        equ 0x076A
 cross_depth            equ 0x0776
 pass_distance          equ 0x0778
 event_skill            equ 0x077A

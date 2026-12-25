@@ -70,7 +70,7 @@ With the original as well, to check and to extend the work:
 | `inventory/` | routines, names (reused, with their source) and measured progress |
 | `build/`, `.cache/` | private and generated; ignored |
 
-[PLAN.md](PLAN.md) is the roadmap, [docs/toolchain.md](docs/toolchain.md) the compiler evidence and the
+[PLAN.md](PLAN.md) is the roadmap, [docs/architecture.md](docs/architecture.md) how the game works, above all the match engine, [docs/toolchain.md](docs/toolchain.md) the compiler evidence and the
 executable's structure, [CLAUDE.md](CLAUDE.md) the working rules.
 
 ## Licence
