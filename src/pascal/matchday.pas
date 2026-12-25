@@ -140,7 +140,7 @@ type
   match_ball = object(sprite)
     dx, dy: integer;                           { a step }
     timer: word;                               { steps to go }
-    dead: byte;
+    loose: byte;                               { on its way, or waiting for a restart: at nobody's feet }
     flying: shortint;
     function travel: word;
     procedure roll;
@@ -198,7 +198,7 @@ const
 const
   without_keeper: array[0..1] of byte = (1, 0);
   taker_skill: array[2..5] of byte = (7, 12, 12, 2);
-  keeper_skill: array[1..12] of byte = (0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1);
+  skill_has_extra: array[1..12] of byte = (0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1);
   cross_depth: array[0..1] of byte = (2, 4);
   pass_distance: array[0..1] of byte = (2, 24);
   event_skill: array[1..12] of byte = (11, 4, 12, 12, 7, 6, 6, 1, 2, 2, 4, 0);
@@ -324,7 +324,7 @@ var
   lines_of_side: word_pair;
   half_count: word_pair;
   exact_pass: byte;
-  keeper_farther: byte;
+  shot_is_good: byte;
   second_is_host: byte;
   watched: byte;
   pitch: array[1..22] of footballer;
@@ -1307,7 +1307,7 @@ begin
 end;
 
 { 26A0 }
-procedure set_message_word(raised: boolean);
+procedure raise_flag(raised: boolean);
 begin
   if raised then
     word(flag.look) := $EAF
@@ -1317,7 +1317,7 @@ begin
 end;
 
 { 26C2 }
-procedure show_message_8304;
+procedure lower_flag;
 begin
   flag.hide;
   flag_up := 0;
@@ -1332,7 +1332,8 @@ begin
     tactic := test_bit(number_of_tactic, countries^[playing[shortint(side)]].team_tactics);
 end;
 
-{ 278A. What the skill is worth now: from the condition, at home a sixteenth more; goalkeepers get an extra from the manager }
+{ 278A. What the skill is worth now: from the condition, half if out of position, and at home a sixteenth more. Kicking,
+  heading, shooting and penalties, and keeping against a penalty or free kick, get the extra of manager and captain }
 function footballer.skill(skill_number: word): word;
 var
   condition: word;
@@ -1352,7 +1353,7 @@ begin
     if misplaced <> 0 then
       value := value div 2;
     condition := condition * value div 256 + value div 4;
-    if (keeper_skill[skill_number] <> 0) or (skill_number = 1) and (ball_event in [3..4]) then
+    if (skill_has_extra[skill_number] <> 0) or (skill_number = 1) and (ball_event in [3..4]) then
       inc(condition, extra);
     if (slot < 12) and (second_is_host <> 0) then
       inc(condition, condition div 16);
@@ -1404,17 +1405,17 @@ begin
 end;
 
 { 2996 }
-function ball_holder_is_side0: boolean;
+function ball_holder_is_side1: boolean;
 begin
-  ball_holder_is_side0 := holder < 12;
+  ball_holder_is_side1 := holder < 12;
 end;
 
 { 29B3 }
-function ball_holder_farther_flag: boolean;
+function holder_is_past_keeper: boolean;
 begin
-  keeper_farther := byte(abs(pitch[holder].at.y) >= abs(pitch[side_base[shortint(not ball_holder_is_side0)]
+  shot_is_good := byte(abs(pitch[holder].at.y) >= abs(pitch[side_base[shortint(not ball_holder_is_side1)]
       + 1].at.y));
-  ball_holder_farther_flag := boolean(keeper_farther);
+  holder_is_past_keeper := boolean(shot_is_good);
 end;
 
 { 2A15 }
@@ -1422,8 +1423,8 @@ procedure advance_unavailable_ball_slot;
 begin
   if holder > 0 then
     while pitch[holder].unavailable do
-      add_wrapped_byte(holder, side_base[shortint(ball_holder_is_side0)] + 2,
-          side_base[shortint(ball_holder_is_side0)] + 11, 1);
+      add_wrapped_byte(holder, side_base[shortint(ball_holder_is_side1)] + 2,
+          side_base[shortint(ball_holder_is_side1)] + 11, 1);
 end;
 
 { 2A6D }
@@ -1438,7 +1439,7 @@ end;
 { 2AA3 }
 procedure commentary_with_ball_slot(text_number: byte);
 begin
-  emit_commentary(shortint(ball_holder_is_side0), pitch[holder].number, second_slot_in_side, text_number);
+  emit_commentary(shortint(ball_holder_is_side1), pitch[holder].number, second_slot_in_side, text_number);
 end;
 
 { 2AD4 }
@@ -1462,7 +1463,7 @@ end;
 { 2B51 }
 function footballer.on_ball_side: boolean;
 begin
-  on_ball_side := side = ball_holder_is_side0;
+  on_ball_side := side = ball_holder_is_side1;
 end;
 
 { 2B7B }
@@ -1489,7 +1490,7 @@ end;
 { 2C29 }
 function footballer.idle: boolean;
 begin
-  idle := (holder = slot) and (ball.dead = 0);
+  idle := (holder = slot) and (ball.loose = 0);
 end;
 
 { 2C54 }
@@ -1668,7 +1669,7 @@ var
     else
       for i := slot_of_mate(1) to slot_of_mate(11) do
         if (pitch[i].slot <> slot) and (offside_slot = 0) and (pitch[i].slot <> thrower)
-            and (abs(pitch[i].at.y) > abs(marker[shortint(not ball_holder_is_side0)].at.y))
+            and (abs(pitch[i].at.y) > abs(marker[shortint(not ball_holder_is_side1)].at.y))
             and ((pitch[i].at.y > 0) = (pitch[i].direction_of_play > 0)) and (pitch[i].timer = 0) then
         begin
           offside_slot := i;
@@ -1680,7 +1681,7 @@ var
 begin
   direction := 5;
   word(way) := destination;
-  ball.dead := 1;
+  ball.loose := 1;
   holder := slot;
   dec(way.x, ball.at.x);
   dec(way.y, ball.at.y);
@@ -1781,7 +1782,7 @@ begin
         inc(ball.dy, step[shortint(ball.dy > 0)]);
         inc(aim.y, ball.dy * ball.timer);
         inc(aim.x, ball.dx * ball.timer);
-        if not on_pitch(aim) and succeeds(10) then
+        if not on_pitch(aim) and succeeds(dribbling) then
           if abs(aim.x) > 8 then
             ball.dx := 0
           else
@@ -1821,7 +1822,7 @@ var
   aim: point;
 begin
   aim := ball.at;
-  inc(aim.y, direction_of_play * max(30, random_1_to_n(skill(2) div 4)));
+  inc(aim.y, direction_of_play * max(30, random_1_to_n(skill(kicking) div 4)));
   challenger := 255;
   launch_ball(word(aim), 10);
   ball.flying := 1;
@@ -1863,8 +1864,8 @@ begin
   challenger := 0;
   if event <> 2 then
     inc(ball.at.x, byte(random_coin_flip) - byte(random_coin_flip));
-  keeper_farther := byte((shootout = 0) and (succeeds(shot_skill[shortint(event = 2)]) or random_is_one(4)
-      or ball_holder_farther_flag));
+  shot_is_good := byte((shootout = 0) and (succeeds(shot_skill[shortint(event = 2)]) or random_is_one(4)
+      or holder_is_past_keeper));
   launch_ball(mirrored(goal_mouth), event);
   commentary_with_ball_slot(text_number);
   if half_over = 0 then
@@ -1877,7 +1878,7 @@ procedure find_cross_target(var aim: point; not_slot: word);
 var
   i: word;
 begin
-  for i := side_base[shortint(ball_holder_is_side0)] + 2 to side_base[shortint(ball_holder_is_side0)] + 11 do
+  for i := side_base[shortint(ball_holder_is_side1)] + 2 to side_base[shortint(ball_holder_is_side1)] + 11 do
   begin
     with pitch[i] do
       if (slot <> not_slot) and (players^[player].position in [centre_back, centre_forward])
@@ -1978,7 +1979,7 @@ function holder_in_advanced_central_strip: boolean;
 begin
   with pitch[holder] do
     holder_in_advanced_central_strip := not in_own_half and (abs(at.y) > abs(marker[shortint(not
-        ball_holder_is_side0)].at.y)) and (abs(at.y) < 35) and (abs(at.x) < 4);
+        ball_holder_is_side1)].at.y)) and (abs(at.y) < 35) and (abs(at.x) < 4);
 end;
 
 { 4151 }
@@ -2135,10 +2136,10 @@ var
     opponent_player: word;
     other_side: shortint;
   begin
-    with countries^[playing[shortint(ball_holder_is_side0)]] do
+    with countries^[playing[shortint(ball_holder_is_side1)]] do
     begin
       choose_marking_target := false;
-      other_side := shortint(ball_holder_is_side0);
+      other_side := shortint(ball_holder_is_side1);
       opponent_player := marking[shortint(other_side = 0), slot - side_base[shortint(other_side = 0)]];
       if opponent_player = 0 then
       begin
@@ -2162,8 +2163,8 @@ var
             if pitch[opponent].in_own_half then
               exit;
             range := 1;
-            if pitch[opponent].skill(8) > skill(5) then
-              inc(range, (pitch[opponent].skill(8) - skill(5)) div 16);
+            if pitch[opponent].skill(feinting) > skill(man_marking) then
+              inc(range, (pitch[opponent].skill(feinting) - skill(man_marking)) div 16);
             dec(aim.y, direction_of_play * random_1_to_n(range));
             choose_marking_target := true;
             exit;
@@ -2265,19 +2266,19 @@ var
         pass
       else
         case position of
-          3, 4:
+          left_back, right_back:
             if tactic(push_forward) then
               move_ball_to(slot)
             else
               pass;
-          7, 8:
+          left_midfield, right_midfield:
             if tactic(push_forward) and not random_is_one(3) then
               move_ball_to(slot)
             else
               pass;
-          10, 11:
+          left_winger, right_winger:
             move_ball_to(slot);
-          13, 12:
+          striker, centre_forward:
             if random_is_one(striker_shot_chance[shortint(position = centre_forward)]) then
               pass
             else
@@ -2289,19 +2290,19 @@ var
 
   { 5049. What he does with the ball: a goalkeeper walks to the edge of his area and kicks, the others shoot when near
     enough, clear when too deep, pass or go on. False if he has not got it }
-  function energy_chance_branch: boolean;
+  function on_the_ball: boolean;
   var
     unused_4: array[1..3] of byte;
 
     { 500C }
     function defending_keeper_is_recovering: boolean;
     begin
-      defending_keeper_is_recovering := pitch[side_base[shortint(not ball_holder_is_side0)] + 1].state = recovering;
+      defending_keeper_is_recovering := pitch[side_base[shortint(not ball_holder_is_side1)] + 1].state = recovering;
     end;
   begin
     if idle then
     begin
-      energy_chance_branch := true;
+      on_the_ball := true;
       adjust_depth;
       if is_keeper_slot(slot) then
       begin
@@ -2355,7 +2356,7 @@ var
       end;
     end
     else
-      energy_chance_branch := false;
+      on_the_ball := false;
   end;
 
   { 533B }
@@ -2377,14 +2378,14 @@ var
   function challenge_duel: boolean;
 
     { 539F. A won tackle: he takes the ball, clears it, or it runs loose }
-    procedure foul_outcome_line;
+    procedure win_ball;
     begin
       if not is_keeper_slot(holder) then
       begin
         pitch[holder].begin_recovery;
         if ball.flying = 0 then
           beep(100, 5);
-        if (ball.flying = 0) and (random_coin_flip or succeeds(3)) then
+        if (ball.flying = 0) and (random_coin_flip or succeeds(tackling)) then
         begin
           take_possession;
           commentary_with_ball_slot(14);
@@ -2407,7 +2408,7 @@ var
       if random_1_to_n(skill(control_skill[ball.flying]) * control_factor[shortint((ball.flying <> 0)
           or not in_own_half)]) > random_1_to_n(pitch[holder].skill(hold_skill[ball.flying])) then
       begin
-        foul_outcome_line;
+        win_ball;
         tackle_roll := true;
       end;
     end;
@@ -2421,14 +2422,14 @@ var
         if random_coin_flip then
           watched_foul_sequence(slot)
         else
-          foul_outcome_line;
+          win_ball;
         challenge_foul_gate := true;
       end;
     end;
   begin
     challenge_duel := false;
-    if (in_play = 0) or not at_ball and (word(pitch[holder].at) <> word(at)) or on_ball_side or (ball.dead <> 0)
-        or is_keeper_slot(holder) or in_attack_zone or (at.y * direction_of_play > 0) and not succeeds(3) then
+    if (in_play = 0) or not at_ball and (word(pitch[holder].at) <> word(at)) or on_ball_side or (ball.loose <> 0)
+        or is_keeper_slot(holder) or in_attack_zone or (at.y * direction_of_play > 0) and not succeeds(tackling) then
       exit;
     challenge_duel := true;
     if offside_slot > 0 then
@@ -2459,7 +2460,7 @@ var
     offside_call := false;
     if offside_slot > 0 then
     begin
-      set_message_word(pitch[offside_slot].direction_of_play < 0);
+      raise_flag(pitch[offside_slot].direction_of_play < 0);
       if line_drawn = 0 then
         commentary_plain(66);
       line_drawn := 1;
@@ -2473,23 +2474,23 @@ var
         and (in_other_goal_strip(at) or not tactic(stand_ground));
   end;
 begin
-  if offside_call or energy_chance_branch or pass_receiver_destination or challenge_duel then
+  if offside_call or on_the_ball or pass_receiver_destination or challenge_duel then
     exit;
-  if is_keeper_slot(holder) and (ball.dead = 0) then
+  if is_keeper_slot(holder) and (ball.loose = 0) then
     choose_destination
   else
   begin
     if (ball_event = 5) and (ball.timer > 0) then
       target := ball.at
     else if (in_play <> 0) and ((challenger = 0) or (number = 2) or (players^[player].position = sweeper))
-        and ((ball.dead <> 0) or not on_ball_side) and (chase_ball_gate
+        and ((ball.loose <> 0) or not on_ball_side) and (chase_ball_gate
         or (nearest_of_side[shortint(side)] = slot) or (nearest_behind[shortint(side)] = slot)
         or (challenger = 0) and near_player(ball.at)) then
       target := ball.at
     else
       follow_opponent;
     adjust_depth;
-    if ball.dead <> 0 then
+    if ball.loose <> 0 then
       meet_ball;
   end;
 end;
@@ -2497,7 +2498,7 @@ end;
 { 58E1 }
 procedure footballer.recover;
 begin
-  if is_keeper_slot(slot) and (ball.dead <> 0) and (ball.timer = 0) then
+  if is_keeper_slot(slot) and (ball.loose <> 0) and (ball.timer = 0) then
     state := playing_on
   else if timer > 0 then
     dec(timer)
@@ -2575,7 +2576,7 @@ begin
     if not on_ball_side then
     begin
       old_holder := holder;
-      if ball.dead = 0 then
+      if ball.loose = 0 then
       begin
         if not in_own_goal_strip(at) then
           text_number := 11
@@ -2584,9 +2585,9 @@ begin
         else
           text_number := 13;
         comment(text_number);
-        if (ball.flying <> 0) and (random_1_to_n(skill(1) * 2) > random_1_to_n(pitch[holder].skill(4)))
+        if (ball.flying <> 0) and (random_1_to_n(skill(keeping) * 2) > random_1_to_n(pitch[holder].skill(heading)))
             or (ball.flying = 0) and (random_1_to_n(byte(text_number <> 11)
-            + skill(1) * 1) > random_1_to_n(pitch[holder].skill(10))) then
+            + skill(keeping) * 1) > random_1_to_n(pitch[holder].skill(dribbling))) then
           write_save_line
         else if would_foul then
         begin
@@ -2620,7 +2621,7 @@ begin
             + random_1_to_n(ball.travel * 4)) then
         begin
           if (half_over = 0) and (ball_event in [1..4]) then
-            count_on_target(shortint(ball_holder_is_side0));
+            count_on_target(shortint(ball_holder_is_side1));
           case random_1_to_n(4) of
             1:
             begin
@@ -2669,7 +2670,7 @@ begin
   commentary_with_ball_slot(32);
   find_nearest_to_ball;
   exact_pass := 1;
-  move_ball_to(nearest_of_side[shortint(ball_holder_is_side0)]);
+  move_ball_to(nearest_of_side[shortint(ball_holder_is_side1)]);
   exact_pass := 0;
 end;
 
@@ -2708,7 +2709,7 @@ var
       far := ball.travel > 10;
       if ball.flying <> 0 then
       begin
-        if not far and succeeds(4) then
+        if not far and succeeds(heading) then
           if in_own_goal_strip(ball.at) then
             choose_clearance
           else if in_other_goal_strip(ball.at) then
@@ -2718,10 +2719,10 @@ var
       end
       else if far then
       begin
-        if succeeds(3) then
+        if succeeds(tackling) then
           deflection;
       end
-      else if not far and in_attack_zone and succeeds(9) and random_is_one(volley_chance[shortint(on_ball_side)])
+      else if not far and in_attack_zone and succeeds(control) and random_is_one(volley_chance[shortint(on_ball_side)])
           then
         take_shot(volley_event[shortint(on_ball_side)])
       else if (ball.timer = 0) or succeeds(volley_skill[shortint(on_ball_side)]) then
@@ -2753,9 +2754,9 @@ begin
   in_play := 0;
   check_substitutions;
   if own_goal <> 0 then
-    holder := side_base[shortint(ball_holder_is_side0)] + 10
+    holder := side_base[shortint(ball_holder_is_side1)] + 10
   else
-    holder := side_base[shortint(not ball_holder_is_side0)] + 10;
+    holder := side_base[shortint(not ball_holder_is_side1)] + 10;
   own_goal := 0;
   advance_unavailable_ball_slot;
   fill_pitch_state(lining_up);
@@ -2768,7 +2769,7 @@ begin
     restart_kick_off
   else if slot <> holder then
   begin
-    if goals_scored[shortint(ball_holder_is_side0)] >= goals_scored[shortint(not ball_holder_is_side0)] then
+    if goals_scored[shortint(ball_holder_is_side1)] >= goals_scored[shortint(not ball_holder_is_side1)] then
       target := pitch[holder].at
     else
       go_to_post;
@@ -2790,7 +2791,7 @@ begin
     with pitch[holder] do
     begin
       word(target) := mirrored(post);
-      holder := random_1_to_n(10) + 1 + side_base[shortint(ball_holder_is_side0)];
+      holder := random_1_to_n(10) + 1 + side_base[shortint(ball_holder_is_side1)];
       advance_unavailable_ball_slot;
     end;
   end;
@@ -2891,7 +2892,7 @@ begin
 end;
 
 { 690C }
-procedure penalty_contest;
+procedure ball_at_goal_mouth;
 var
   unused_4: array[1..4] of byte;
 
@@ -2905,7 +2906,7 @@ var
       commentary_with_ball_slot(41);
     noise := 20;
     if offside_slot = 0 then
-      dead_ball_goal_kick_or_free_kick(not ball_holder_is_side0, 0)
+      dead_ball_goal_kick_or_free_kick(not ball_holder_is_side1, 0)
     else
       offside;
   end;
@@ -2920,9 +2921,9 @@ var
     clamp_shortint(ball.at.y, -38, 38);
     clamp_shortint(ball.at.x, -1, 1);
     if own_goal <> 0 then
-      scoring_side := shortint(not ball_holder_is_side0)
+      scoring_side := shortint(not ball_holder_is_side1)
     else
-      scoring_side := shortint(ball_holder_is_side0);
+      scoring_side := shortint(ball_holder_is_side1);
     if own_goal <> 0 then
       text_number := 39
     else
@@ -2960,13 +2961,13 @@ var
 begin
   if ball_event > 4 then
     ball_over_goal_line
-  else if (own_goal <> 0) or (keeper_farther <> 0) or (ball_event in [3..4])
+  else if (own_goal <> 0) or (shot_is_good <> 0) or (ball_event in [3..4])
       and (random_1_to_n(pitch[holder].skill(saving_skill[ball_event])) > random_1_to_n(32)) then
     goal_scored
   else
     ball_over_goal_line;
   shootout := 0;
-  keeper_farther := 0;
+  shot_is_good := 0;
 end;
 
 { 698E }
@@ -2978,7 +2979,7 @@ begin
   begin
     ball_event := 0;
     own_goal := 1;
-    penalty_contest;
+    ball_at_goal_mouth;
   end;
 end;
 
@@ -2989,7 +2990,7 @@ begin
   offset.y := kick_off_depth[players^[player].position];
   inc(target.y, offset.y);
   word(target) := mirrored(target);
-  if slot = side_base[shortint(ball_holder_is_side0)] + 11 then
+  if slot = side_base[shortint(ball_holder_is_side1)] + 11 then
     word(target) := mirrored(kick_off_place_2);
   if holder = slot then
     word(target) := mirrored(kick_off_place_1);
@@ -2997,7 +2998,7 @@ begin
     if holder = slot then
     begin
       state := kicking_off;
-      ball.dead := 0;
+      ball.loose := 0;
       commentary_with_ball_slot(49);
     end
     else
@@ -3055,7 +3056,7 @@ begin
   advance_unavailable_ball_slot;
   challenger := 0;
   nearest := 0;
-  ball.dead := 1;
+  ball.loose := 1;
   ball.timer := 0;
   fill_pitch_state(new_state);
   if new_state in [at_throw_in..at_free_kick] then
@@ -3063,24 +3064,24 @@ begin
   with pitch[holder] do
   begin
     case new_state of
-      10:
+      at_penalty:
       begin
         restart_place.x := 0;
         restart_place.y := direction_of_play * 28;
       end;
-      9:
+      at_corner:
       begin
         restart_place.x := step[shortint(ball.at.x > 0)] * 8;
         restart_place.y := step[shortint(ball.at.y > 0)] * 36;
       end;
-      11:
+      at_free_kick:
         restart_place := ball.at;
-      8:
+      at_goal_kick:
       begin
         restart_place.x := step[shortint(ball.at.x > 0)] * 2;
         restart_place.y := direction_of_play * (-33);
       end;
-      7:
+      at_throw_in:
       begin
         restart_place.x := step[shortint(ball.at.x > 0)] * 8;
         restart_place.y := ball.at.y;
@@ -3115,7 +3116,7 @@ end;
 procedure restart_line_and_count(statistic: shortint; text_number: byte);
 begin
   commentary_with_ball_slot(text_number);
-  inc(match_stats[shortint(ball_holder_is_side0), statistic]);
+  inc(match_stats[shortint(ball_holder_is_side1), statistic]);
 end;
 
 { 6E11 }
@@ -3125,9 +3126,9 @@ begin
   begin
     offside_slot := 0;
     check_substitutions;
-    restart_setup(nearest_of_side[shortint(not ball_holder_is_side0)], at_throw_in);
+    restart_setup(nearest_of_side[shortint(not ball_holder_is_side1)], at_throw_in);
     commentary_with_ball_slot(43);
-    set_message_word(pitch[holder].direction_of_play > 0);
+    raise_flag(pitch[holder].direction_of_play > 0);
   end;
 end;
 
@@ -3138,10 +3139,10 @@ begin
   begin
     offside_slot := 0;
     check_substitutions;
-    pick_dead_ball_taker(shortint(not ball_holder_is_side0), 2, at_corner);
+    pick_dead_ball_taker(shortint(not ball_holder_is_side1), 2, at_corner);
     thrower := holder;
     restart_line_and_count(corners, 45);
-    set_message_word(pitch[holder].direction_of_play > 0);
+    raise_flag(pitch[holder].direction_of_play > 0);
   end;
 end;
 
@@ -3151,7 +3152,7 @@ begin
   offside_slot := 0;
   match_whistle(2);
   check_substitutions;
-  pick_dead_ball_taker(shortint(ball_holder_is_side0), 3, at_penalty);
+  pick_dead_ball_taker(shortint(ball_holder_is_side1), 3, at_penalty);
   restart_line_and_count(penalties, 57);
   shootout := 1;
 end;
@@ -3177,7 +3178,7 @@ begin
   offside_slot := 0;
   check_substitutions;
   if (ball.at.y * pitch[side_base[side_index] + 1].direction_of_play >= 18) and (abs(ball.at.x) <= 4) then
-    pick_dead_ball_taker(side_index, 4, 11)
+    pick_dead_ball_taker(side_index, 4, at_free_kick)
   else
     restart_setup(nearest_of_side[side_index], at_free_kick);
   restart_line_and_count(free_kicks, 58);
@@ -3187,9 +3188,9 @@ end;
 procedure foul_restart;
 begin
   if pitch[holder].in_own_goal_area(ball.at) then
-    dead_ball_goal_kick_or_free_kick(ball_holder_is_side0, 1)
+    dead_ball_goal_kick_or_free_kick(ball_holder_is_side1, 1)
   else
-    dead_ball_free_kick(shortint(ball_holder_is_side0));
+    dead_ball_free_kick(shortint(ball_holder_is_side1));
 end;
 
 { 7069 }
@@ -3208,10 +3209,10 @@ procedure footballer.throw_in;
         dec(timer)
       else
       begin
-        ball.dead := 0;
+        ball.loose := 0;
         commentary_with_ball_slot(42);
         taker_ready := 1;
-        show_message_8304;
+        lower_flag;
       end;
   end;
 begin
@@ -3242,10 +3243,10 @@ procedure footballer.take_corner;
         dec(timer)
       else
       begin
-        ball.dead := 0;
+        ball.loose := 0;
         commentary_with_ball_slot(44);
         taker_ready := 1;
-        show_message_8304;
+        lower_flag;
       end;
   end;
 begin
@@ -3379,7 +3380,7 @@ var
     if at_target then
       if taker_ready <> 0 then
       begin
-        if abs(pitch[side_base[shortint(not ball_holder_is_side0)] + 1].at.y) <> 37 then
+        if abs(pitch[side_base[shortint(not ball_holder_is_side1)] + 1].at.y) <> 37 then
           exit;
         old_position := players^[player].position;
         players^[player].position := sweeper;
@@ -3399,7 +3400,7 @@ var
         dec(timer)
       else
       begin
-        ball.dead := 0;
+        ball.loose := 0;
         commentary_with_ball_slot(48);
         taker_ready := 1;
       end;
@@ -3458,7 +3459,7 @@ begin
   with pitch[slot_number] do
     if word(at) <> word(off_pitch) then
     begin
-      ball.dead := 1;
+      ball.loose := 1;
       state := coming_off;
       target := tunnel;
       kept_in_play := in_play;
@@ -3617,7 +3618,7 @@ begin
     match_delay(game_state^.pace * 4);
     referee.follow(at_once);
   end;
-  show_message_8304;
+  lower_flag;
   thrower := 0;
 end;
 
@@ -3736,7 +3737,7 @@ begin
   challenger := offside_slot;
   nearest := 0;
   commentary_with_both_slots(54);
-  set_message_word(pitch[challenger].direction_of_play < 0);
+  raise_flag(pitch[challenger].direction_of_play < 0);
   foul_whistle(0);
   ball.at := offside_place;
   holder := challenger + step[shortint(challenger < 12)] * 11;
@@ -3782,14 +3783,14 @@ begin
         if at.y * pitch[holder].direction_of_play < 0 then
           ball_out_at_goal_line
         else
-          penalty_contest;
+          ball_at_goal_mouth;
       end
       else if abs(at.y) < 38 then
         dead_ball_throw_in
       else if at.y * pitch[holder].direction_of_play < 0 then
         dead_ball_corner
       else
-        dead_ball_goal_kick_or_free_kick(not ball_holder_is_side0, 0);
+        dead_ball_goal_kick_or_free_kick(not ball_holder_is_side1, 0);
       timer := 0;
       ball_event := 0;
     end;
@@ -3833,7 +3834,7 @@ begin
   ball.timer := 0;
   challenger := 0;
   nearest := 0;
-  ball.dead := 0;
+  ball.loose := 0;
   ball.flying := 0;
   ball_event := 0;
 end;
@@ -3869,7 +3870,7 @@ var
           or not (picture^[at.x, at.y].ch in line_letters));
     end;
   begin
-    if ((ball.dead = 0) or (ball.at.y * direction_of_play <= at.y * direction_of_play)) and (slot <> holder)
+    if ((ball.loose = 0) or (ball.at.y * direction_of_play <= at.y * direction_of_play)) and (slot <> holder)
         and (slot <> challenger) and ((target.y > 0) = (direction_of_play > 0))
         and (abs(target.y) >= abs(marker[shortint(not side)].at.y))
         and (state in [playing_on, at_throw_in..at_goal_kick, at_free_kick])
@@ -3923,7 +3924,7 @@ begin
     end;
     run;
     inc(activity, byte(direction < 5));
-    if (ball.dead <> 0) and (slot = nearest) and at_ball and (state <> coming_off) then
+    if (ball.loose <> 0) and (slot = nearest) and at_ball and (state <> coming_off) then
     begin
       was_flying := ball.flying;
       challenger := nearest;
@@ -4151,20 +4152,20 @@ var
 begin
   for i := 1 to 22 do
   begin
-    if (ball.dead <> 0) and (waiting_time[shortint((ball.flying <> 0)
+    if (ball.loose <> 0) and (waiting_time[shortint((ball.flying <> 0)
         and not (ball_event in [1..4])), i] <= ball.timer) then
     begin
       if ball.at.y <> 0 then
         inc(half_count[shortint(step[shortint(ball.at.y > 0)] = pitch[1].direction_of_play)]);
       ball.roll;
       find_nearest_to_ball;
-      with pitch[side_base[shortint(not ball_holder_is_side0)] + 1] do
+      with pitch[side_base[shortint(not ball_holder_is_side1)] + 1] do
       begin
         if (ball_event in [1..4]) and not at_ball and ((at.x <> ball.at.x) or in_own_goal_area(ball.at)) then
           update;
         if not check_woodwork then
           for j := 1 to 22 do
-            if ball.dead <> 0 then
+            if ball.loose <> 0 then
               pitch[j].meet_ball;
       end;
     end;
@@ -4188,7 +4189,7 @@ end;
 { 97D0 }
 procedure match_tick_loop(stay: byte);
 
-  { 970C. A minute is 36 rounds. Minutes added for cards and injuries follow at the end of the match }
+  { 970C. A minute is 37 rounds. Minutes added for cards and injuries follow at the end of the match }
   function match_clock: boolean;
   var
     unused_6: array[1..5] of byte;
@@ -4263,7 +4264,7 @@ begin
     fill_pitch_state(lining_up);
     reset_offside_lines;
   end;
-  ball.dead := 0;
+  ball.loose := 0;
   lineup_changed := 1;
   tactics_locked := 0;
   menu_wanted := 0;
@@ -4305,7 +4306,7 @@ begin
   in_play := 0;
   if quick = 0 then
     fill_pitch_state(walking_off);
-  ball.dead := 0;
+  ball.loose := 0;
   if quick = 0 then
     repeat
       watched_match_engine;
@@ -4319,9 +4320,9 @@ begin
   minutes_left := 91;
   half_length := 45;
   holder := side_base[first_kick_off] + 10;
-  with countries^[playing[shortint(ball_holder_is_side0)]] do
+  with countries^[playing[shortint(ball_holder_is_side1)]] do
   begin
-    emit_commentary(shortint(ball_holder_is_side0), taker_squad_index(shortint(ball_holder_is_side0), 1), 0, 59);
+    emit_commentary(shortint(ball_holder_is_side1), taker_squad_index(shortint(ball_holder_is_side1), 1), 0, 59);
     run_one_half;
     shootout_goals := goals_scored;
   end;
@@ -4443,7 +4444,7 @@ var
       takers[side][j] := chr(side_base[side] + j);
     for i := 1 to 10 do
       for j := i + 1 to 11 do
-        if pitch[ord(takers[side][j])].skill(12) > pitch[ord(takers[side][i])].skill(12) then
+        if pitch[ord(takers[side][j])].skill(penalty_kicks) > pitch[ord(takers[side][i])].skill(penalty_kicks) then
           swap_bytes(takers[side][j], takers[side][i], 1);
   end;
 
@@ -4536,7 +4537,7 @@ procedure match_ball.reset;
 begin
   timer := 0;
   word(look) := $F07;
-  dead := 0;
+  loose := 0;
   flying := 0;
   at := off_pitch;
   was := at;
@@ -5817,7 +5818,7 @@ var
     begin
       fouling_side := shortint(random_coin_flip);
       with pitch[slots[fouling_side]] do
-        if (skill(3) < pitch[slots[shortint(fouling_side = 0)]].skill(10)) and (tactic(go_in_hard)
+        if (skill(tackling) < pitch[slots[shortint(fouling_side = 0)]].skill(dribbling)) and (tactic(go_in_hard)
             or random_is_one(20))
             and (random_1_to_n(player_hardness(player)) >
             random_1_to_n(player_hardness(pitch[slots[shortint(fouling_side = 0)]].player))) then

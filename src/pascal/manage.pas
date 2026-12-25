@@ -2756,7 +2756,7 @@ begin
   end;
 end;
 
-{ 6E59. Called twice, as option_3D counts down: the semi-finals, then the match for the third place and the final }
+{ 6E59. Called twice, as rounds_left counts down: the semi-finals, then the match for the third place and the final }
 procedure stage_continental_knockout;
 var
   continent: word;
@@ -2765,7 +2765,7 @@ begin
     for continent := 1 to 4 do
     begin
       with group_tables^[0, 1, continent, 1] do
-        case option_3D of
+        case rounds_left of
           2:
           begin
             fixture[7] := fixture_end;
@@ -2896,7 +2896,7 @@ begin
   with game_state^ do
   begin
     host_country := world_host;
-    case option_3D of
+    case rounds_left of
       4:
       begin
         knockout := fixture_end;
@@ -2928,17 +2928,17 @@ end;
 procedure run_stage;
 begin
   case game_state^.stage of
-    2, 5:
+    continental_qualifying, world_qualifying:
       stage_qualifying;
-    3:
+    continental_groups:
       stage_continental_finals;
-    4:
+    continental_knockout:
       stage_continental_knockout;
-    6:
+    play_off:
       stage_playoffs;
-    7:
+    world_groups:
       stage_world_cup_groups;
-    8:
+    last_16:
       stage_world_cup_knockout;
   end;
 end;
@@ -3219,8 +3219,8 @@ procedure stage_end;
 begin
   with game_state^ do
   begin
-    dec(option_3D);
-    if option_3D > 0 then
+    dec(rounds_left);
+    if rounds_left > 0 then
       exit;
     if false and (stage = last_16) then
       exit;
@@ -3228,7 +3228,7 @@ begin
     if stage in [continental_qualifying..continental_groups, world_qualifying, world_groups] then
       yearly_ageing;
     world_cup := shortint(stage >= world_qualifying);
-    option_3D := byte(stage = continental_knockout) + 1 + byte(stage = last_16) * 3;
+    rounds_left := byte(stage = continental_knockout) + 1 + byte(stage = last_16) * 3;
   end;
 end;
 
@@ -3787,7 +3787,7 @@ begin
     years := 0;
     world_cup := shortint(year mod 4 = 2);
     stage := first_stage[world_cup];
-    option_3D := 1;
+    rounds_left := 1;
     result_delay := 2;
     pace := 1;
     replays := 1;

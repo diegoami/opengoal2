@@ -1,11 +1,11 @@
 {
  "sources_sha256": {
   "empty.pas": "731cd247b8ea96182c7b9497cd4c31393b11b0697a306de66da9ba168dbb997b",
-  "globals.pas": "87915233ac944d14523f3f0d745ed8e7418f31ae233dcb65c964191b1245d6fb",
+  "globals.pas": "4a08a7924646756cc0ca734b3fd9da2e7d47d769cc6c7c96d3640ff183f841d3",
   "goal.pas": "62fe9d3b552af594d2e5dad63a868420aec7a71434fb52e7e65ba61edebe255a",
   "helpview.pas": "2fbe9c7259e069b81fdb9e055fc7cc26f515501c23f19c9fd151b0ddb83614f5",
-  "manage.pas": "6bcc4576fa75c28bfc6f261500678d48fbc06aebe66c15634bc0f09ba4c2e2b7",
-  "matchday.pas": "586440e5f175c1fdd864f19a322dd29f0d82e0f237c0188f52ffb7cc74da747d",
+  "manage.pas": "a3803cf7d709f16c1d07d29d0ca88c0f40b08637b0b3e71e916064d39beac7ea",
+  "matchday.pas": "ccafc568b15248dece97d7ca8a65d92b4e9d3f416deff722d0b1d3c7dfc791e9",
   "memory.pas": "b4268a516d6a68182205985bdec5ccb93b64c266d31ef64d5e3d3dc470718fb4",
   "news.pas": "518925904ceb2ee91dd591cd5d9daf2c95f5600dc347d47ebc3beaa7224a5cbc",
   "utility.pas": "52313f745437d4e7abaf2b3c6decc789136c57d20b3c755d39e07601b51d2eb1"
